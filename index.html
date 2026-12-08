@@ -416,7 +416,7 @@
         <div id="submission-receipt-banner" class="hidden p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs space-y-1">
           <div class="font-extrabold flex items-center gap-1.5">
             <span>✅</span>
-            <span>Official Entry Ready / Submitted!</span>
+            <span>Official Entry Submitted &amp; Locked!</span>
           </div>
           <div id="submission-receipt-details" class="text-[11px] text-emerald-800"></div>
         </div>
@@ -429,10 +429,20 @@
             class="w-full py-4 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-md transition active:scale-[0.99]"
           >
             <span class="flex items-center gap-2.5">
-              <span class="text-xl">🚀</span>
+              <span id="submit-online-btn-icon" class="text-xl">🚀</span>
               <span id="submit-online-btn-label">Submit Official Entry</span>
             </span>
-            <span class="text-xs bg-black/15 px-2.5 py-1 rounded-lg font-bold">Auto-Save →</span>
+            <span id="submit-online-btn-badge" class="text-xs bg-black/15 px-2.5 py-1 rounded-lg font-bold">Auto-Save →</span>
+          </button>
+
+          <button
+            type="button"
+            id="start-new-entry-btn"
+            onclick="promptResetAll()"
+            class="hidden w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+          >
+            <span>➕</span>
+            <span>Start Another Player's Entry (Shared Device)</span>
           </button>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1713,13 +1723,33 @@
 
       const receiptBanner = document.getElementById("submission-receipt-banner");
       const receiptDetails = document.getElementById("submission-receipt-details");
+      const submitBtn = document.getElementById("submit-online-btn");
+      const submitBtnIcon = document.getElementById("submit-online-btn-icon");
       const submitBtnLabel = document.getElementById("submit-online-btn-label");
+      const submitBtnBadge = document.getElementById("submit-online-btn-badge");
+      const newEntryBtn = document.getElementById("start-new-entry-btn");
+
       if (state.submittedAt && receiptBanner && receiptDetails) {
         receiptBanner.classList.remove("hidden");
-        receiptDetails.textContent = `Saved for ${state.name} on ${new Date(state.submittedAt).toLocaleString()}`;
-        if (submitBtnLabel) submitBtnLabel.textContent = "Resubmit Updated Entry";
-      } else if (receiptBanner) {
-        receiptBanner.classList.add("hidden");
+        receiptDetails.textContent = `Locked & saved for ${state.name} on ${new Date(state.submittedAt).toLocaleString()}. To change a pick, contact Lahne directly.`;
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.className = "w-full py-4 px-4 rounded-xl bg-emerald-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xs opacity-90 cursor-not-allowed";
+        }
+        if (submitBtnIcon) submitBtnIcon.textContent = "🔒";
+        if (submitBtnLabel) submitBtnLabel.textContent = "Official Entry Submitted";
+        if (submitBtnBadge) submitBtnBadge.textContent = "Locked ✓";
+        if (newEntryBtn) newEntryBtn.classList.remove("hidden");
+      } else {
+        if (receiptBanner) receiptBanner.classList.add("hidden");
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.className = "w-full py-4 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-md transition active:scale-[0.99]";
+        }
+        if (submitBtnIcon) submitBtnIcon.textContent = "🚀";
+        if (submitBtnLabel) submitBtnLabel.textContent = "Submit Official Entry";
+        if (submitBtnBadge) submitBtnBadge.textContent = "Auto-Save →";
+        if (newEntryBtn) newEntryBtn.classList.add("hidden");
       }
     }
 
@@ -1834,6 +1864,11 @@
     }
 
     async function submitEntryToGoogleSheet() {
+      if (state.submittedAt) {
+        showToast("This entry has already been submitted and locked!", "🔒");
+        return;
+      }
+
       const playerName = state.name.trim();
       if (!playerName) {
         showToast("Please enter your Player Name first!", "⚠️");
@@ -1905,9 +1940,8 @@
       } catch (err) {
         console.error("Submission error:", err);
         showToast("Could not auto-save — please check your internet connection.", "⚠️");
-      } finally {
         if (btn) btn.disabled = false;
-        if (label) label.textContent = state.submittedAt ? "Resubmit Updated Entry" : originalLabel;
+        if (label) label.textContent = originalLabel;
       }
     }
 
