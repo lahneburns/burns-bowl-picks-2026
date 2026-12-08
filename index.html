@@ -1619,11 +1619,20 @@
         ? `2026 Burns Bowl Picks - ${playerName}`
         : `2026 Burns Bowl Picks`;
       const encodedNote = encodeURIComponent(noteText);
-
-      // Deep link straight into the Venmo mobile app pre-filled with recipient, $10 amount, and player note
-      const venmoDeepLink = `venmo://paycharge?txn=pay&recipients=LahneBurns&amount=10&note=${encodedNote}`;
       const venmoWebFallback = `https://venmo.com/u/LahneBurns`;
+      const isAndroid = /Android/i.test(navigator.userAgent);
 
+      if (isAndroid) {
+        // Android intent URL launches Venmo reliably across Chrome, Samsung Internet, and in-app browsers,
+        // automatically falling back to venmo.com if the app is not installed
+        const encodedFallback = encodeURIComponent(venmoWebFallback);
+        const androidIntent = `intent://paycharge?txn=pay&recipients=LahneBurns&amount=10&note=${encodedNote}#Intent;scheme=venmo;package=com.venmo;S.browser_fallback_url=${encodedFallback};end`;
+        window.location.href = androidIntent;
+        return;
+      }
+
+      // iOS deep link straight into the Venmo mobile app pre-filled with recipient, $10 amount, and player note
+      const venmoDeepLink = `venmo://paycharge?txn=pay&recipients=LahneBurns&amount=10&note=${encodedNote}`;
       const start = Date.now();
       window.location.href = venmoDeepLink;
 
