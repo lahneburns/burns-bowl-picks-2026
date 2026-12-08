@@ -594,33 +594,32 @@
         Tap an available number (1 = least confident, 36 = most confident). Tapping a gray number swaps points with that game.
       </p>
 
+      <button
+        type="button"
+        onclick="skipAutoPointsAndFinishTeamsFirst()"
+        class="w-full py-2.5 px-3.5 mb-2.5 min-h-[42px] rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-extrabold text-xs transition flex items-center justify-center gap-1.5 shrink-0"
+      >
+        <span>⏭️</span>
+        <span>Assign Confidence Values After Making Picks</span>
+      </button>
+
       <div id="modal-points-grid" class="grid grid-cols-6 sm:grid-cols-7 gap-1.5 overflow-y-auto py-1 pr-0.5"></div>
 
-      <div class="pt-3 mt-2 border-t border-slate-100 space-y-2">
+      <div class="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between gap-2">
         <button
           type="button"
-          onclick="skipAutoPointsAndFinishTeamsFirst()"
-          class="w-full py-2.5 px-3.5 min-h-[42px] rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-extrabold text-xs transition flex items-center justify-center gap-1.5"
+          onclick="clearCurrentBowlPoints()"
+          class="py-2.5 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition"
         >
-          <span>⏭️</span>
-          <span>Assign Confidence Values After Making Picks</span>
+          Clear Points
         </button>
-        <div class="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onclick="clearCurrentBowlPoints()"
-            class="py-2.5 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition"
-          >
-            Clear Points
-          </button>
-          <button
-            type="button"
-            onclick="closePointsModal()"
-            class="py-2.5 px-4 rounded-xl bg-slate-900 text-white font-bold text-xs transition"
-          >
-            Done
-          </button>
-        </div>
+        <button
+          type="button"
+          onclick="closePointsModal()"
+          class="py-2.5 px-4 rounded-xl bg-slate-900 text-white font-bold text-xs transition"
+        >
+          Done
+        </button>
       </div>
     </div>
   </div>
