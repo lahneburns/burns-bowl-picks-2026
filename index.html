@@ -666,7 +666,15 @@
 
       <div id="detail-entry-body" class="overflow-y-auto py-3 space-y-3 text-xs"></div>
 
-      <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          id="copy-detail-code-btn"
+          class="py-2.5 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition"
+        >
+          <span>📋</span>
+          <span>Copy Sync Code (BBP26)</span>
+        </button>
         <button
           type="button"
           onclick="closeEntryDetailModal()"
@@ -1953,6 +1961,11 @@
       document.getElementById("detail-player-title").textContent = entry.playerName;
       document.getElementById("detail-player-meta").textContent = `${entry.phone ? `${entry.phone} • ` : ""}${entry.payment} • ${new Date(entry.submittedAt).toLocaleString()}`;
 
+      const copyCodeBtn = document.getElementById("copy-detail-code-btn");
+      if (copyCodeBtn) {
+        copyCodeBtn.onclick = () => copyEntryBackupCode(idx);
+      }
+
       const body = document.getElementById("detail-entry-body");
       let html = `
         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
@@ -1985,6 +1998,30 @@
         modal.classList.add("hidden");
         modal.classList.remove("flex");
       }
+    }
+
+    function copyEntryBackupCode(idx) {
+      const entry = window.submittedEntriesCache[idx];
+      if (!entry) return;
+
+      const compactPayload = {
+        n: entry.playerName,
+        ph: entry.phone || "",
+        p: entry.payment || "Unknown",
+        t: entry.submittedAt || new Date().toISOString(),
+        c: entry.cfp || {},
+        b: entry.bowls || {}
+      };
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(compactPayload))));
+      const code = `BBP26:${encoded}`;
+
+      const ta = document.createElement("textarea");
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(`Copied BBP26 sync code for ${entry.playerName}!`, "📋");
     }
 
     function openImportModal() {
