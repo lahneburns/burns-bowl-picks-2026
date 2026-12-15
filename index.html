@@ -1789,29 +1789,73 @@
         };
       }
 
-      const raw = rec.data || rec.payload || rec.entry || rec;
-      const bowlWinners = { ...(raw.bowlWinners || {}) };
-      const bowlPoints = { ...(raw.bowlPoints || {}) };
+      // If the record stored a BBP26 syncCode string, decode it first as a complete baseline!
+      let decodedFromCode = null;
+      const possibleCodeStr = rec.syncCode || rec.code || (rec.data && rec.data.syncCode) || (rec.payload && rec.payload.syncCode) || "";
+      if (possibleCodeStr) {
+        try {
+          decodedFromCode = decodeEntrySyncCode(possibleCodeStr);
+        } catch (e) {}
+      }
 
-      // Support older records that stored bowlPicks as an array of { id, winner, points }
-      if (Array.isArray(raw.bowlPicks)) {
-        raw.bowlPicks.forEach(bp => {
-          if (bp && bp.id != null) {
-            if (bp.winner) bowlWinners[bp.id] = bp.winner;
-            if (bp.points != null) bowlPoints[bp.id] = Number(bp.points) || 0;
+      const raw = (rec.payload && typeof rec.payload === "object")
+        ? { ...rec, ...rec.payload }
+        : (rec.data && typeof rec.data === "object")
+          ? { ...rec, ...rec.data }
+          : (rec.entry && typeof rec.entry === "object")
+            ? { ...rec, ...rec.entry }
+            : rec;
+
+      const bowlWinners = { ...(decodedFromCode ? decodedFromCode.bowlWinners : {}), ...(raw.bowlWinners || {}) };
+      const bowlPoints = { ...(decodedFromCode ? decodedFromCode.bowlPoints : {}), ...(raw.bowlPoints || {}) };
+
+      // Check array or map formats under bowlPicks / bowls / picks / games
+      const candidateBowls = raw.bowlPicks || raw.bowls || raw.picks || raw.games || rec.bowlPicks || rec.bowls;
+      if (Array.isArray(candidateBowls)) {
+        candidateBowls.forEach((bp, idx) => {
+          if (!bp) return;
+          const gid = bp.id != null ? bp.id : (idx + 1);
+          const w = bp.winner || bp.pick || bp.team || bp.selected;
+          const p = bp.points != null ? bp.points : (bp.pts != null ? bp.pts : bp.confidence);
+          if (w) bowlWinners[gid] = w;
+          if (p != null) bowlPoints[gid] = Number(p) || 0;
+        });
+      } else if (candidateBowls && typeof candidateBowls === "object") {
+        Object.entries(candidateBowls).forEach(([gid, val]) => {
+          if (val && typeof val === "object") {
+            const w = val.winner || val.pick || val.team;
+            const p = val.points != null ? val.points : (val.pts != null ? val.pts : val.confidence);
+            if (w) bowlWinners[gid] = w;
+            if (p != null) bowlPoints[gid] = Number(p) || 0;
+          } else if (typeof val === "string") {
+            bowlWinners[gid] = val;
           }
         });
       }
 
-      const cfpPicks = {
-        r1g1: "", r1g2: "", r1g3: "", r1g4: "",
-        qf1: "", qf2: "", qf3: "", qf4: "",
-        sf1: "", sf2: "", champ: "",
-        ...(raw.cfpPicks || raw.cfp || {})
-      };
+      // Also check flat keys like bowl_1_winner / bowl1Winner / game1
+      BOWL_GAMES.forEach(g => {
+        if (!bowlWinners[g.id]) {
+          bowlWinners[g.id] = raw[`bowl_${g.id}_winner`] || raw[`bowl${g.id}Winner`] || raw[`game_${g.id}`] || "";
+        }
+        if (!bowlPoints[g.id]) {
+          const p = raw[`bowl_${g.id}_pts`] || raw[`bowl${g.id}Pts`] || raw[`pts_${g.id}`];
+          if (p != null) bowlPoints[g.id] = Number(p) || 0;
+        }
+      });
+
+      const nestedCfp = raw.cfpPicks || raw.cfp || rec.cfpPicks || rec.cfp || {};
+      const cfpKeys = ["r1g1", "r1g2", "r1g3", "r1g4", "qf1", "qf2", "qf3", "qf4", "sf1", "sf2", "champ"];
+      const cfpPicks = { ...(decodedFromCode ? decodedFromCode.cfpPicks : {}) };
+      cfpKeys.forEach(k => {
+        cfpPicks[k] = nestedCfp[k] || raw[k] || rec[k] || cfpPicks[k] || "";
+      });
+      if (!cfpPicks.champ) {
+        cfpPicks.champ = nestedCfp.champion || raw.champion || rec.champion || "";
+      }
 
       const name = String(
-        raw.name || raw.playerName || rec.name || rec.playerName || `Entry #${index + 1}`
+        raw.name || raw.playerName || rec.name || rec.playerName || (decodedFromCode && decodedFromCode.name) || `Entry #${index + 1}`
       ).trim();
 
       return {
@@ -1820,8 +1864,8 @@
         status: rec.status || "Saved on Device",
         data: {
           name,
-          phone: String(raw.phone || raw.contact || rec.phone || "").trim(),
-          payment: raw.payment || rec.payment || "Venmo (@Cody-Burns-7)",
+          phone: String(raw.phone || raw.contact || rec.phone || (decodedFromCode && decodedFromCode.phone) || "").trim(),
+          payment: raw.payment || rec.payment || (decodedFromCode && decodedFromCode.payment) || "Venmo (@Cody-Burns-7)",
           bowlWinners,
           bowlPoints,
           cfpPicks
