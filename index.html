@@ -1816,42 +1816,59 @@
           if (!bp) return;
           const gid = bp.id != null ? bp.id : (idx + 1);
           const w = bp.winner || bp.pick || bp.team || bp.selected;
-          const p = bp.points != null ? bp.points : (bp.pts != null ? bp.pts : bp.confidence);
+          const pts = bp.points || bp.pts || bp.confidence;
           if (w) bowlWinners[gid] = w;
-          if (p != null) bowlPoints[gid] = Number(p) || 0;
+          if (pts) bowlPoints[gid] = Number(pts);
         });
       } else if (candidateBowls && typeof candidateBowls === "object") {
-        Object.entries(candidateBowls).forEach(([gid, val]) => {
-          if (val && typeof val === "object") {
-            const w = val.winner || val.pick || val.team;
-            const p = val.points != null ? val.points : (val.pts != null ? val.pts : val.confidence);
-            if (w) bowlWinners[gid] = w;
-            if (p != null) bowlPoints[gid] = Number(p) || 0;
-          } else if (typeof val === "string") {
-            bowlWinners[gid] = val;
+        Object.entries(candidateBowls).forEach(([k, val]) => {
+          if (typeof val === "string" && val) {
+            bowlWinners[k] = val;
+          } else if (val && typeof val === "object") {
+            const w = val.winner || val.pick || val.team || val.selected;
+            const pts = val.points || val.pts || val.confidence;
+            if (w) bowlWinners[k] = w;
+            if (pts) bowlPoints[k] = Number(pts);
           }
         });
       }
 
-      // Also check flat keys like bowl_1_winner / bowl1Winner / game1
-      BOWL_GAMES.forEach(g => {
-        if (!bowlWinners[g.id]) {
-          bowlWinners[g.id] = raw[`bowl_${g.id}_winner`] || raw[`bowl${g.id}Winner`] || raw[`game_${g.id}`] || "";
-        }
-        if (!bowlPoints[g.id]) {
-          const p = raw[`bowl_${g.id}_pts`] || raw[`bowl${g.id}Pts`] || raw[`pts_${g.id}`];
-          if (p != null) bowlPoints[g.id] = Number(p) || 0;
-        }
-      });
+      const nestedCfp = raw.cfpPicks || raw.cfp || raw.playoff || rec.cfpPicks || rec.cfp || rec.playoff || {};
+      const cfpKeyAliases = {
+        r1g1: ["r1g1", "r1_g1", "R1G1", "cfp_r1g1", "cfp_r1_g1", "firstRound1", "round1_1"],
+        r1g2: ["r1g2", "r1_g2", "R1G2", "cfp_r1g2", "cfp_r1_g2", "firstRound2", "round1_2"],
+        r1g3: ["r1g3", "r1_g3", "R1G3", "cfp_r1g3", "cfp_r1_g3", "firstRound3", "round1_3"],
+        r1g4: ["r1g4", "r1_g4", "R1G4", "cfp_r1g4", "cfp_r1_g4", "firstRound4", "round1_4"],
+        qf1:  ["qf1", "qf_1", "QF1", "cfp_qf1", "cfp_qf_1", "quarterfinal1"],
+        qf2:  ["qf2", "qf_2", "QF2", "cfp_qf2", "cfp_qf_2", "quarterfinal2"],
+        qf3:  ["qf3", "qf_3", "QF3", "cfp_qf3", "cfp_qf_3", "quarterfinal3"],
+        qf4:  ["qf4", "qf_4", "QF4", "cfp_qf4", "cfp_qf_4", "quarterfinal4"],
+        sf1:  ["sf1", "sf_1", "SF1", "cfp_sf1", "cfp_sf_1", "semifinal1"],
+        sf2:  ["sf2", "sf_2", "SF2", "cfp_sf2", "cfp_sf_2", "semifinal2"],
+        champ:["champ", "champion", "CHAMP", "CHAMPION", "cfp_champ", "cfp_champion", "nationalChampion"]
+      };
 
-      const nestedCfp = raw.cfpPicks || raw.cfp || rec.cfpPicks || rec.cfp || {};
-      const cfpKeys = ["r1g1", "r1g2", "r1g3", "r1g4", "qf1", "qf2", "qf3", "qf4", "sf1", "sf2", "champ"];
+      const cfpKeys = Object.keys(cfpKeyAliases);
       const cfpPicks = { ...(decodedFromCode ? decodedFromCode.cfpPicks : {}) };
-      cfpKeys.forEach(k => {
-        cfpPicks[k] = nestedCfp[k] || raw[k] || rec[k] || cfpPicks[k] || "";
-      });
-      if (!cfpPicks.champ) {
-        cfpPicks.champ = nestedCfp.champion || raw.champion || rec.champion || "";
+
+      if (Array.isArray(nestedCfp)) {
+        cfpKeys.forEach((k, idx) => {
+          const item = nestedCfp[idx];
+          if (typeof item === "string" && item) cfpPicks[k] = item;
+          else if (item && typeof item === "object") {
+            cfpPicks[k] = item.winner || item.pick || item.team || cfpPicks[k] || "";
+          }
+        });
+      } else {
+        cfpKeys.forEach(k => {
+          for (const alias of cfpKeyAliases[k]) {
+            const val = nestedCfp[alias] || raw[alias] || rec[alias];
+            if (val) {
+              cfpPicks[k] = val;
+              break;
+            }
+          }
+        });
       }
 
       const name = String(
