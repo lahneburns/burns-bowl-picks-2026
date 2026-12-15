@@ -792,7 +792,7 @@
         </a>
         <button
           type="button"
-          onclick="closeWelcomeOverlay()"
+          onclick="viewSavedPicksFromOverlay()"
           class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors"
         >
           View My Saved Picks on This Device
@@ -1886,25 +1886,29 @@
       if (history.length === 0) {
         listEl.innerHTML = `
           <div class="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">
-            No submitted entries saved on this device yet. Tap <strong>Submit Official Entry</strong> above once your picks are ready.
+            No submitted entries saved on this device yet.
           </div>
         `;
         return;
       }
 
       listEl.innerHTML = history.map((rec, index) => {
-        const d = rec.data;
+        const d = rec && rec.data ? rec.data : (rec || {});
+        const playerName = d.name || "Saved Entry";
+        const champPick = (d.cfpPicks && d.cfpPicks.champ) || "—";
+        const submittedAt = (rec && rec.submittedAt) || "Saved";
+        const payment = d.payment || "Venmo (@Cody-Burns-7)";
         return `
           <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3 flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
-                <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(d.name)}</span>
+                <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(playerName)}</span>
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                  🏆 ${escapeHtml(d.cfpPicks.champ || "—")}
+                  🏆 ${escapeHtml(champPick)}
                 </span>
               </div>
               <p class="text-[11px] text-slate-500 mt-0.5">
-                ${escapeHtml(rec.submittedAt)} • ${escapeHtml(d.payment)}
+                ${escapeHtml(submittedAt)} • ${escapeHtml(payment)}
               </p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -1917,7 +1921,7 @@
               </button>
               <button
                 type="button"
-                onclick="printTwoPagePickSheet(loadLocalSubmittedEntries()[${index}].data, '${escapeQuotes(rec.submittedAt)}')"
+                onclick="printSavedHistoryEntry(${index})"
                 class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white"
               >
                 PDF
@@ -1928,27 +1932,37 @@
       }).join("");
     }
 
+    function printSavedHistoryEntry(index) {
+      const history = loadLocalSubmittedEntries();
+      const rec = history[index];
+      if (!rec) return;
+      const d = rec.data ? rec.data : rec;
+      printTwoPagePickSheet(d, rec.submittedAt || "Saved");
+    }
+
     function openViewEntryModal(index) {
       const history = loadLocalSubmittedEntries();
       const rec = history[index];
       if (!rec) return;
-      const d = rec.data;
+      const d = rec.data ? rec.data : rec;
+      const cfp = d.cfpPicks || {};
+      const submittedAt = rec.submittedAt || "Saved";
 
-      document.getElementById("view-entry-title").textContent = `${d.name} — Official Entry`;
-      document.getElementById("view-entry-meta").textContent = `Submitted: ${rec.submittedAt} • Payment: ${d.payment}${d.phone ? ` • Contact: ${d.phone}` : ""}`;
+      document.getElementById("view-entry-title").textContent = `${d.name || "Saved Entry"} — Official Entry`;
+      document.getElementById("view-entry-meta").textContent = `Submitted: ${submittedAt} • Payment: ${d.payment || "Venmo (@Cody-Burns-7)"}${d.phone ? ` • Contact: ${d.phone}` : ""}`;
 
       const cfpRows = [
-        ["1st Round G1 (#12 Boise St vs #5 Texas)", d.cfpPicks.r1g1, "2 pts"],
-        ["1st Round G2 (#9 Indiana vs #8 BYU)", d.cfpPicks.r1g2, "2 pts"],
-        ["1st Round G3 (#11 Iowa vs #6 Tennessee)", d.cfpPicks.r1g3, "2 pts"],
-        ["1st Round G4 (#10 Texas Tech vs #7 Miami)", d.cfpPicks.r1g4, "2 pts"],
-        ["Quarterfinal 1 (Fiesta Bowl vs #4 Wake Forest)", d.cfpPicks.qf1, "4 pts"],
-        ["Quarterfinal 2 (Sugar Bowl vs #1 Georgia)", d.cfpPicks.qf2, "4 pts"],
-        ["Quarterfinal 3 (Rose Bowl vs #3 Notre Dame)", d.cfpPicks.qf3, "4 pts"],
-        ["Quarterfinal 4 (Orange Bowl vs #2 Utah)", d.cfpPicks.qf4, "4 pts"],
-        ["Semifinal 1 (Peach Bowl)", d.cfpPicks.sf1, "6 pts"],
-        ["Semifinal 2 (Cotton Bowl)", d.cfpPicks.sf2, "6 pts"],
-        ["National Champion", d.cfpPicks.champ, "8 pts"]
+        ["1st Round G1 (#12 Boise St vs #5 Texas)", cfp.r1g1, "2 pts"],
+        ["1st Round G2 (#9 Indiana vs #8 BYU)", cfp.r1g2, "2 pts"],
+        ["1st Round G3 (#11 Iowa vs #6 Tennessee)", cfp.r1g3, "2 pts"],
+        ["1st Round G4 (#10 Texas Tech vs #7 Miami)", cfp.r1g4, "2 pts"],
+        ["Quarterfinal 1 (Fiesta Bowl vs #4 Wake Forest)", cfp.qf1, "4 pts"],
+        ["Quarterfinal 2 (Sugar Bowl vs #1 Georgia)", cfp.qf2, "4 pts"],
+        ["Quarterfinal 3 (Rose Bowl vs #3 Notre Dame)", cfp.qf3, "4 pts"],
+        ["Quarterfinal 4 (Orange Bowl vs #2 Utah)", cfp.qf4, "4 pts"],
+        ["Semifinal 1 (Peach Bowl)", cfp.sf1, "6 pts"],
+        ["Semifinal 2 (Cotton Bowl)", cfp.sf2, "6 pts"],
+        ["National Champion", cfp.champ, "8 pts"]
       ];
 
       const bowlRowsHtml = BOWL_GAMES.map(g => `
@@ -2016,10 +2030,40 @@
 
       document.getElementById("view-entry-pdf-btn").onclick = () => {
         closeViewEntryModal();
-        printTwoPagePickSheet(d, rec.submittedAt);
+        printTwoPagePickSheet(d, submittedAt);
       };
 
       document.getElementById("view-entry-modal").classList.remove("hidden");
+    }
+
+    function closeViewEntryModal(event) {
+      if (event && event.target !== event.currentTarget) return;
+      document.getElementById("view-entry-modal").classList.add("hidden");
+    }
+
+    function openImportCodeModal() {
+      document.getElementById("import-code-input").value = "";
+      document.getElementById("import-code-modal").classList.remove("hidden");
+    }
+
+    function closeImportCodeModal(event) {
+      if (event && event.target !== event.currentTarget) return;
+      document.getElementById("import-code-modal").classList.add("hidden");
+    }
+
+    function closeWelcomeOverlay(event) {
+      if (event && event.target !== event.currentTarget) return;
+      const modal = document.getElementById("welcome-overlay-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function viewSavedPicksFromOverlay() {
+      closeWelcomeOverlay();
+      switchTab("submit");
+      setTimeout(() => {
+        const listEl = document.getElementById("submitted-entries-list");
+        if (listEl) listEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 120);
     }
 
     function closeViewEntryModal(event) {
