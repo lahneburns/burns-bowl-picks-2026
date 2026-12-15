@@ -1773,6 +1773,62 @@
       }
     }
 
+    function normalizeHistoryRecord(rec, index = 0) {
+      if (!rec || typeof rec !== "object") {
+        return {
+          submittedAt: "Saved",
+          status: "Saved",
+          data: {
+            name: `Entry #${index + 1}`,
+            phone: "",
+            payment: "Venmo (@Cody-Burns-7)",
+            bowlWinners: {},
+            bowlPoints: {},
+            cfpPicks: {}
+          }
+        };
+      }
+
+      const raw = rec.data || rec.payload || rec.entry || rec;
+      const bowlWinners = { ...(raw.bowlWinners || {}) };
+      const bowlPoints = { ...(raw.bowlPoints || {}) };
+
+      // Support older records that stored bowlPicks as an array of { id, winner, points }
+      if (Array.isArray(raw.bowlPicks)) {
+        raw.bowlPicks.forEach(bp => {
+          if (bp && bp.id != null) {
+            if (bp.winner) bowlWinners[bp.id] = bp.winner;
+            if (bp.points != null) bowlPoints[bp.id] = Number(bp.points) || 0;
+          }
+        });
+      }
+
+      const cfpPicks = {
+        r1g1: "", r1g2: "", r1g3: "", r1g4: "",
+        qf1: "", qf2: "", qf3: "", qf4: "",
+        sf1: "", sf2: "", champ: "",
+        ...(raw.cfpPicks || raw.cfp || {})
+      };
+
+      const name = String(
+        raw.name || raw.playerName || rec.name || rec.playerName || `Entry #${index + 1}`
+      ).trim();
+
+      return {
+        id: rec.id || `entry_${index}`,
+        submittedAt: rec.submittedAt || raw.submittedAt || rec.timestamp || "Saved",
+        status: rec.status || "Saved on Device",
+        data: {
+          name,
+          phone: String(raw.phone || raw.contact || rec.phone || "").trim(),
+          payment: raw.payment || rec.payment || "Venmo (@Cody-Burns-7)",
+          bowlWinners,
+          bowlPoints,
+          cfpPicks
+        }
+      };
+    }
+
     function saveEntryToLocalHistory(entryData, statusLabel = "Submitted") {
       const history = loadLocalSubmittedEntries();
       const timestamp = new Date().toLocaleString("en-US", {
@@ -1862,7 +1918,7 @@
         banner.classList.add("hidden");
         return;
       }
-      const latest = history[0];
+      const latest = normalizeHistoryRecord(history[0], 0);
       banner.className = "rounded-xl p-3 border border-emerald-300 bg-emerald-50 text-emerald-950 text-xs space-y-1";
       banner.innerHTML = `
         <div class="font-extrabold flex items-center justify-between">
@@ -1892,12 +1948,13 @@
         return;
       }
 
-      listEl.innerHTML = history.map((rec, index) => {
-        const d = rec && rec.data ? rec.data : (rec || {});
-        const playerName = d.name || "Saved Entry";
-        const champPick = (d.cfpPicks && d.cfpPicks.champ) || "—";
-        const submittedAt = (rec && rec.submittedAt) || "Saved";
-        const payment = d.payment || "Venmo (@Cody-Burns-7)";
+      listEl.innerHTML = history.map((rawRec, index) => {
+        const rec = normalizeHistoryRecord(rawRec, index);
+        const d = rec.data;
+        const playerName = d.name;
+        const champPick = d.cfpPicks.champ || "—";
+        const submittedAt = rec.submittedAt;
+        const payment = d.payment;
         return `
           <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3 flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
@@ -1934,22 +1991,23 @@
 
     function printSavedHistoryEntry(index) {
       const history = loadLocalSubmittedEntries();
-      const rec = history[index];
-      if (!rec) return;
-      const d = rec.data ? rec.data : rec;
-      printTwoPagePickSheet(d, rec.submittedAt || "Saved");
+      const rawRec = history[index];
+      if (!rawRec) return;
+      const rec = normalizeHistoryRecord(rawRec, index);
+      printTwoPagePickSheet(rec.data, rec.submittedAt);
     }
 
     function openViewEntryModal(index) {
       const history = loadLocalSubmittedEntries();
-      const rec = history[index];
-      if (!rec) return;
-      const d = rec.data ? rec.data : rec;
-      const cfp = d.cfpPicks || {};
-      const submittedAt = rec.submittedAt || "Saved";
+      const rawRec = history[index];
+      if (!rawRec) return;
+      const rec = normalizeHistoryRecord(rawRec, index);
+      const d = rec.data;
+      const cfp = d.cfpPicks;
+      const submittedAt = rec.submittedAt;
 
-      document.getElementById("view-entry-title").textContent = `${d.name || "Saved Entry"} — Official Entry`;
-      document.getElementById("view-entry-meta").textContent = `Submitted: ${submittedAt} • Payment: ${d.payment || "Venmo (@Cody-Burns-7)"}${d.phone ? ` • Contact: ${d.phone}` : ""}`;
+      document.getElementById("view-entry-title").textContent = `${d.name} — Official Entry`;
+      document.getElementById("view-entry-meta").textContent = `Submitted: ${submittedAt} • Payment: ${d.payment}${d.phone ? ` • Contact: ${d.phone}` : ""}`;
 
       const cfpRows = [
         ["1st Round G1 (#12 Boise St vs #5 Texas)", cfp.r1g1, "2 pts"],
@@ -2064,27 +2122,6 @@
         const listEl = document.getElementById("submitted-entries-list");
         if (listEl) listEl.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 120);
-    }
-
-    function closeViewEntryModal(event) {
-      if (event && event.target !== event.currentTarget) return;
-      document.getElementById("view-entry-modal").classList.add("hidden");
-    }
-
-    function openImportCodeModal() {
-      document.getElementById("import-code-input").value = "";
-      document.getElementById("import-code-modal").classList.remove("hidden");
-    }
-
-    function closeImportCodeModal(event) {
-      if (event && event.target !== event.currentTarget) return;
-      document.getElementById("import-code-modal").classList.add("hidden");
-    }
-
-    function closeWelcomeOverlay(event) {
-      if (event && event.target !== event.currentTarget) return;
-      const modal = document.getElementById("welcome-overlay-modal");
-      if (modal) modal.classList.add("hidden");
     }
 
     async function processImportedPlayerCode() {
