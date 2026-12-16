@@ -265,18 +265,51 @@
     let expandedGameIndex = null;
 
     // =========================================================
-    // FETCH LIVE DATA FROM GOOGLE SHEETS (JSONP + FETCH FALLBACK)
+    // FETCH LIVE DATA FROM GOOGLE SHEETS (FETCH + JSONP FALLBACK)
     // =========================================================
-    function fetchLiveSheetData(manual = false) {
+    async function fetchLiveSheetData(manual = false) {
       const icon = document.getElementById("refresh-icon");
       if (icon) icon.classList.add("animate-spin");
 
-      // Use JSONP script injection so Wix iframes and GitHub Pages never hit CORS issues
+      const url = `${GOOGLE_SHEETS_API_URL}?t=${Date.now()}`;
+
+      try {
+        // Primary: Standard CORS-safe fetch (avoids mobile Safari/Chrome third-party script blocks)
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10000);
+        const res = await fetch(url, {
+          method: "GET",
+          mode: "cors",
+          credentials: "omit",
+          redirect: "follow",
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+
+        if (!payload || payload.error) {
+          throw new Error(payload && payload.error ? payload.error : "Invalid response from Google Sheet.");
+        }
+
+        if (icon) icon.classList.remove("animate-spin");
+        hideStatusBanner();
+        liveData = payload;
+        initializeAfterLoad(manual);
+        return;
+      } catch (fetchErr) {
+        // Fallback: JSONP script injection for older browsers or restrictive embeds
+        fetchViaJsonp(manual, icon);
+      }
+    }
+
+    function fetchViaJsonp(manual, icon) {
       const callbackName = "burnsBowlCallback_" + Date.now();
       const script = document.createElement("script");
       const timeoutId = setTimeout(() => {
         cleanup();
-        showStatusError("Could not reach Google Apps Script. Make sure you pasted the updated doGet(e) into Code.gs and clicked Deploy → Manage Deployments → Edit → New Version!");
+        showStatusError("Could not reach Google Apps Script. Check your phone's connection or tap Refresh above.");
       }, 12000);
 
       function cleanup() {
@@ -299,7 +332,7 @@
 
       script.onerror = function() {
         cleanup();
-        showStatusError("Connection blocked or script URL not deployed as 'Anyone'. Check Deploy → Manage Deployments in Apps Script.");
+        showStatusError("Mobile browser blocked the script connection. Try disabling 'Prevent Cross-Site Tracking' or tap Refresh.");
       };
 
       script.src = `${GOOGLE_SHEETS_API_URL}?callback=${callbackName}&t=${Date.now()}`;
