@@ -410,12 +410,15 @@
       const games = [];
       for (let r = 2; r <= 48 && r < rows.length; r++) {
         const row = rows[r] || [];
+        const rawWinner = String(row[3] || "").trim();
+        const scoreMatch = rawWinner.match(/^(.*?)\s*\(([^)]+)\)$/);
         games.push({
           rowNum: r + 1,
           date: String(row[0] || "").trim(),
           bowl: String(row[1] || "").trim(),
           matchup: String(row[2] || "").trim(),
-          winner: String(row[3] || "").trim(),
+          winner: scoreMatch ? scoreMatch[1].trim() : rawWinner,
+          score: scoreMatch ? scoreMatch[2].trim() : "",
           isCFP: r >= 38
         });
       }
@@ -1005,7 +1008,7 @@
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${isFinal
-                  ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-[11px]">🏆 ${escapeHtml(g.winner)}</span>`
+                  ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-[11px]">🏆 ${escapeHtml(g.winner)}${g.score ? ` • ${escapeHtml(g.score)}` : ""}</span>`
                   : `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-[11px]">Upcoming</span>`
                 }
               </div>
