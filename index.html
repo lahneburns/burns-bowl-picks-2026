@@ -18,7 +18,7 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Custom Scrollbar for smooth desktop & mobile usage */
+    /* Custom subtle scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -30,74 +30,17 @@
       background: #94a3b8;
       border-radius: 9999px;
     }
-
-    /* Hide number input arrows for cleaner confidence point entry */
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type="number"] {
-      -moz-appearance: textfield;
-    }
-
-    /* Subtle pulse highlight when jumping to an unpicked game */
-    @keyframes highlightCard {
-      0% { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.7); }
-      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
-    }
-    .card-highlight {
-      animation: highlightCard 1.4s ease-out;
-    }
-
-    /* =========================================================
-       2-PAGE PRINT / PDF SHEET LAYOUT
-       ========================================================= */
-    #print-sheet-container {
-      display: none;
-    }
-
-    @media print {
-      @page {
-        size: letter portrait;
-        margin: 0.3in;
-      }
-      body {
-        background: #ffffff !important;
-        color: #000000 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-      .no-print {
-        display: none !important;
-      }
-      #print-sheet-container {
-        display: block !important;
-        width: 100%;
-      }
-      .print-page {
-        width: 100%;
-        box-sizing: border-box;
-      }
-      .print-page-break {
-        page-break-after: always;
-        break-after: page;
-      }
-    }
   </style>
 </head>
-<body class="min-h-screen pb-28">
+<body class="min-h-screen pb-16">
 
   <!-- ========================================================= -->
-  <!-- STICKY TOP HEADER & LIVE POINT TRACKER                    -->
+  <!-- STICKY TOP HEADER & QUICK-ACCESS LAUNCHER BAR             -->
   <!-- ========================================================= -->
-  <header class="sticky top-0 z-40 bg-slate-900 text-white shadow-lg border-b border-slate-800 no-print">
+  <header class="sticky top-0 z-40 bg-slate-900 text-white shadow-lg border-b border-slate-800">
     <div class="max-w-3xl mx-auto px-3 sm:px-4 py-2.5">
-      <!-- Title & Entry Badge -->
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
+        <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-lg shadow-inner shrink-0">
             🏈
           </div>
@@ -105,2584 +48,484 @@
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">
               2026–2027 Burns Bowl Picks
             </h1>
-            <p class="text-[11px] text-slate-300 truncate">
-              $10 Entry • Max 710 Pts • Due Dec 15 @ 11:00 AM CT
+            <p class="text-[11px] text-amber-300 font-semibold truncate">
+              36 Bowl Games (1–36 Pts) + 12-Team CFP Bracket
             </p>
           </div>
         </div>
 
-        <!-- Quick Total Points Pill -->
+        <!-- Direct Quick-Jump Buttons to Live Tracker & Official Website -->
         <div class="flex items-center gap-1.5 shrink-0">
-          <div class="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-right">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Total Pts</div>
-            <div class="text-xs sm:text-sm font-extrabold text-amber-400">
-              <span id="header-total-pts">0</span><span class="text-slate-400 font-normal"> / 710</span>
-            </div>
-          </div>
+          <a
+            href="https://lahneburns.github.io/burns-bowl-picks-2026/tracker.html"
+            class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] sm:text-xs font-black flex items-center gap-1 shadow-xs transition-all"
+          >
+            <span>📱 Live Tracker</span>
+            <span>↗</span>
+          </a>
+          <button
+            type="button"
+            onclick="openQuickLinksOverlay()"
+            aria-label="Open Quick Links Menu"
+            class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] sm:text-xs font-extrabold text-slate-200 transition-all"
+          >
+            🌐 Links
+          </button>
         </div>
       </div>
-
-      <!-- Compact Progress Meters -->
-      <div class="mt-2.5 grid grid-cols-2 gap-2 text-[11px]">
-        <!-- Bowl Picks & Confidence Progress -->
-        <div class="bg-slate-800/80 rounded-lg px-2.5 py-1.5 border border-slate-700/80">
-          <div class="flex justify-between items-center font-semibold">
-            <span class="text-slate-300">Bowls: <strong id="header-bowls-count" class="text-white">0/36</strong></span>
-            <span id="header-bowl-pts" class="text-emerald-400 font-bold">0/666 pts</span>
-          </div>
-          <div class="w-full bg-slate-700 h-1.5 rounded-full mt-1 overflow-hidden">
-            <div id="header-bowls-bar" class="bg-emerald-400 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
-          </div>
-        </div>
-
-        <!-- CFP Bracket Progress -->
-        <div class="bg-slate-800/80 rounded-lg px-2.5 py-1.5 border border-slate-700/80">
-          <div class="flex justify-between items-center font-semibold">
-            <span class="text-slate-300">CFP: <strong id="header-cfp-count" class="text-white">0/11</strong></span>
-            <span id="header-cfp-pts" class="text-amber-400 font-bold">0/44 pts</span>
-          </div>
-          <div class="w-full bg-slate-700 h-1.5 rounded-full mt-1 overflow-hidden">
-            <div id="header-cfp-bar" class="bg-amber-400 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Section Switcher Tabs -->
-      <nav class="mt-2.5 grid grid-cols-3 gap-1.5 bg-slate-800 p-1 rounded-xl" role="tablist">
-        <button
-          id="tab-bowls"
-          onclick="switchTab('bowls')"
-          class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-amber-500 text-slate-950 shadow-sm flex items-center justify-center gap-1"
-        >
-          <span>1. Bowls (36)</span>
-          <span id="badge-bowls" class="inline-block w-2 h-2 rounded-full bg-rose-600"></span>
-        </button>
-        <button
-          id="tab-cfp"
-          onclick="switchTab('cfp')"
-          class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white flex items-center justify-center gap-1"
-        >
-          <span>2. CFP Bracket</span>
-          <span id="badge-cfp" class="inline-block w-2 h-2 rounded-full bg-rose-600"></span>
-        </button>
-        <button
-          id="tab-submit"
-          onclick="switchTab('submit')"
-          class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white flex items-center justify-center gap-1"
-        >
-          <span>3. Submit</span>
-        </button>
-      </nav>
     </div>
   </header>
 
   <!-- ========================================================= -->
-  <!-- MAIN CONTENT CONTAINER                                    -->
+  <!-- WELCOME / QUICK-NAVIGATION OVERLAY BANNER                 -->
   <!-- ========================================================= -->
-  <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-3.5 space-y-3.5 no-print">
-
-    <!-- Submissions Closed Banner -->
-    <section id="submissions-closed-banner" class="bg-rose-950 text-white rounded-2xl border-2 border-rose-500 p-4 shadow-md space-y-2.5">
-      <div class="flex items-center gap-2">
-        <span class="text-xl">🔒</span>
-        <h2 class="text-sm sm:text-base font-extrabold text-rose-200 uppercase tracking-wide">
-          Submissions Are Now Closed
-        </h2>
-      </div>
-      <p class="text-xs text-rose-100/90 leading-relaxed">
-        The deadline for the <strong>2026–2027 Burns Bowl Picks</strong> pool has passed and entries are locked. Follow along with live standings, scores, and everyone's picks on the official website below!
-      </p>
-      <a
-        href="https://lahneburns.wixsite.com/burnsbowlpickems"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow-sm transition-all"
-      >
-        <span>🏆 Follow Along at Burns Bowl Picks Website</span>
-        <span>↗</span>
-      </a>
-    </section>
-
-    <!-- Collapsible Competition Rules & Payouts Banner -->
-    <section class="bg-slate-900 text-white rounded-2xl border border-slate-800 shadow-xs overflow-hidden">
-      <button
-        type="button"
-        onclick="toggleRulesPanel()"
-        class="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-800/70 transition-colors"
-      >
-        <div class="flex items-center gap-2">
-          <span class="text-base">📋</span>
-          <div>
-            <span class="text-xs sm:text-sm font-extrabold text-amber-400">Competition Rules, Entry Fee & Payouts</span>
-            <span class="block text-[11px] text-slate-400">Tap to view full rules, Venmo info & top-6 payout split</span>
-          </div>
+  <div id="quick-links-overlay" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-fadeIn">
+      <!-- Top Navy Hero -->
+      <div class="bg-slate-900 text-white p-5 text-center space-y-1.5">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center text-2xl font-black shadow-md">
+          🏈
         </div>
-        <span id="rules-chevron" class="text-xs font-bold text-slate-400 bg-slate-800 px-2.5 py-1 rounded-lg">Show ▼</span>
-      </button>
+        <h2 class="text-lg font-black tracking-tight">2026–2027 Burns Bowl Pool</h2>
+        <p class="text-xs text-slate-300">
+          Choose where you'd like to go right now:
+        </p>
+      </div>
 
-      <div id="rules-panel-body" class="hidden px-3.5 pb-3.5 pt-1 border-t border-slate-800 text-xs text-slate-200 space-y-2.5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div class="bg-slate-800/80 rounded-xl p-2.5 border border-slate-700/70">
-            <div class="font-bold text-amber-400 uppercase text-[10px] tracking-wider mb-1">Entry & Deadline</div>
-            <ul class="space-y-1 text-[11px] text-slate-300 leading-relaxed">
-              <li>• <strong>Entry Fee:</strong> $10 per entry (Venmo <strong>@LahneBurns</strong> or Cash).</li>
-              <li>• <strong>Deadline:</strong> Tuesday, <strong>Dec 15, 2026 at 11:00 AM CT</strong> (prior to Salute to Veterans Bowl kickoff).</li>
-              <li>• <strong>Total Max Score:</strong> 710 points (666 Bowl + 44 CFP).</li>
-            </ul>
-          </div>
-          <div class="bg-slate-800/80 rounded-xl p-2.5 border border-slate-700/70">
-            <div class="font-bold text-emerald-400 uppercase text-[10px] tracking-wider mb-1">Top 6 Payout Breakdown</div>
-            <div class="grid grid-cols-3 gap-1 text-[11px] font-semibold text-center pt-0.5">
-              <div class="bg-slate-900 rounded-lg py-1 px-1.5 border border-slate-700">1st: <span class="text-emerald-400 font-extrabold">50%</span></div>
-              <div class="bg-slate-900 rounded-lg py-1 px-1.5 border border-slate-700">2nd: <span class="text-emerald-400 font-extrabold">22%</span></div>
-              <div class="bg-slate-900 rounded-lg py-1 px-1.5 border border-slate-700">3rd: <span class="text-emerald-400 font-extrabold">13%</span></div>
-              <div class="bg-slate-900 rounded-lg py-1 px-1.5 border border-slate-700">4th: <span class="text-amber-300 font-extrabold">8%</span></div>
-              <div class="bg-slate-900 rounded-lg py-1 px-1.5 border border-slate-700">5th: <span class="text-amber-300 font-extrabold">5%</span></div>
-              <div class="bg-slate-900 rounded-lg py-1 px-1.5 border border-slate-700">6th: <span class="text-amber-300 font-extrabold">2%</span></div>
+      <!-- Action Links Body -->
+      <div class="p-4 space-y-2.5">
+        <!-- 1. Mobile-Friendly Live Tracker & Pick Comparison App (FIRST) -->
+        <a
+          href="https://lahneburns.github.io/burns-bowl-picks-2026/tracker.html"
+          class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black shadow-sm transition-all"
+        >
+          <div class="flex items-center gap-3 text-left">
+            <span class="text-xl">📱</span>
+            <div>
+              <div class="text-sm font-black leading-tight">Live Mobile Tracker & Pick Comparison</div>
+              <div class="text-[11px] font-bold text-slate-900/80">Live standings, 4-player comparison & scores</div>
             </div>
           </div>
+          <span class="text-base font-black shrink-0">↗</span>
+        </a>
+
+        <!-- 2. Official Burns Bowl Website (SECOND) -->
+        <a
+          href="https://lahneburns.wixsite.com/burns-bowl-picks"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold shadow-sm transition-all"
+        >
+          <div class="flex items-center gap-3 text-left">
+            <span class="text-xl">🌐</span>
+            <div>
+              <div class="text-sm font-extrabold leading-tight">Official Burns Bowl Website</div>
+              <div class="text-[11px] font-medium text-slate-300">Rules, payouts & full spreadsheet grid</div>
+            </div>
+          </div>
+          <span class="text-base font-black text-amber-400 shrink-0">↗</span>
+        </a>
+
+        <!-- 3. Continue to Locked Picks View -->
+        <button
+          type="button"
+          onclick="closeQuickLinksOverlay()"
+          class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 font-extrabold transition-all"
+        >
+          <div class="flex items-center gap-3 text-left">
+            <span class="text-xl">🔒</span>
+            <div>
+              <div class="text-sm font-extrabold leading-tight">View Locked Bowls & Bracket Sheet</div>
+              <div class="text-[11px] font-semibold text-rose-700">Submissions are officially closed for 2026–2027</div>
+            </div>
+          </div>
+          <span class="text-sm font-black text-slate-500 shrink-0">→</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MAIN PICKS ENTRY FORM CONTAINER (LOCKED / CLOSED STATE)   -->
+  <!-- ========================================================= -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+    <!-- RED SUBMISSIONS CLOSED LOCK BANNER -->
+    <div class="rounded-2xl bg-rose-600 text-white p-4 shadow-md border-2 border-rose-800 space-y-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 font-black text-sm sm:text-base tracking-wide uppercase">
+          <span>🔒</span>
+          <span>Submissions Are Closed</span>
         </div>
-        <div class="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/60 text-[11px] text-slate-300 leading-relaxed">
-          <strong class="text-white">How Scoring & Tiebreakers Work:</strong>
-          Assign confidence points <strong>1 through 36</strong> once each across the 36 non-CFP bowl games (highest confidence = 36 pts). For the <strong>College Football Playoff</strong>, pick every round's winner for fixed points: <strong>1st Round = 2 pts</strong> each (8 max), <strong>Quarterfinals = 4 pts</strong> each (16 max), <strong>Semifinals = 6 pts</strong> each (12 max), and <strong>National Champion = 8 pts</strong>. Any tie in total points is broken by highest CFP bracket score (followed by National Champion pick).
+        <span class="px-2.5 py-0.5 rounded-full bg-rose-900/70 text-[10px] font-extrabold uppercase tracking-wider">
+          Pool Locked
+        </span>
+      </div>
+      <p class="text-xs text-rose-100 leading-relaxed">
+        Kickoff has arrived and the 2026–2027 Burns Bowl entry window is now closed. Use the buttons below to follow live standings, compare picks, or view the official website!
+      </p>
+    </div>
+
+    <!-- Top Quick-Banner Reminder -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-0.5">
+        <div class="text-xs font-extrabold text-slate-900">Follow Live Scores & Pick Comparisons</div>
+        <div class="text-[11px] text-slate-600">
+          Track live standings, compare up to 4 players side-by-side, or visit the official website.
         </div>
       </div>
-    </section>
+      <div class="flex items-center gap-2 shrink-0">
+        <a
+          href="https://lahneburns.github.io/burns-bowl-picks-2026/tracker.html"
+          class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition-all"
+        >
+          📱 Open Live App ↗
+        </a>
+        <a
+          href="https://lahneburns.wixsite.com/burns-bowl-picks"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition-all"
+        >
+          🌐 Official Site ↗
+        </a>
+      </div>
+    </div>
 
-    <!-- Player Info Card -->
-    <section class="bg-white rounded-2xl shadow-xs border border-slate-200/90 p-3.5">
+    <!-- Player Info Card (Locked) -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 opacity-80">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-slate-900">1. Player Information</h2>
+        <span class="text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">
+          🔒 Locked
+        </span>
+      </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label for="player-name" class="block text-xs font-bold text-slate-700 mb-1">
-            Player Full Name <span class="text-rose-500">*</span>
-          </label>
+          <label for="player-name" class="block text-xs font-bold text-slate-700 mb-1">Player Name</label>
           <input
             type="text"
             id="player-name"
-            placeholder="e.g. Jordan Taylor"
-            oninput="updatePlayerInfo()"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-slate-50"
+            disabled
+            placeholder="Submissions closed"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-100 text-sm font-semibold text-slate-500 cursor-not-allowed"
           />
         </div>
         <div>
-          <label for="player-phone" class="block text-xs font-bold text-slate-700 mb-1">
-            Phone or Email <span class="text-slate-400 font-normal">(for payout/updates)</span>
-          </label>
+          <label for="player-contact" class="block text-xs font-bold text-slate-700 mb-1">Email or Phone</label>
           <input
             type="text"
-            id="player-phone"
-            placeholder="e.g. (555) 234-5678"
-            oninput="updatePlayerInfo()"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-slate-50"
+            id="player-contact"
+            disabled
+            placeholder="Submissions closed"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-100 text-sm font-semibold text-slate-500 cursor-not-allowed"
           />
         </div>
       </div>
-
-      <!-- Payment Method Strip -->
-      <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-        <div class="text-xs text-slate-600">
-          <span class="font-bold text-slate-800">$10 Entry Payment:</span>
-          <span class="text-slate-500">Venmo <strong>@LahneBurns</strong> or Cash</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button
-            type="button"
-            id="pay-venmo-btn"
-            onclick="setPaymentMethod('Venmo (@LahneBurns)')"
-            class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all bg-sky-50 border-sky-500 text-sky-800"
-          >
-            Venmo
-          </button>
-          <button
-            type="button"
-            id="pay-cash-btn"
-            onclick="setPaymentMethod('Cash')"
-            class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all bg-slate-50 border-slate-200 text-slate-600"
-          >
-            Cash
-          </button>
-        </div>
-      </div>
     </section>
 
-    <!-- ========================================================= -->
-    <!-- SECTION 1: 36 BOWL GAMES & CONFIDENCE POINTS              -->
-    <!-- ========================================================= -->
-    <section id="section-bowls" class="space-y-3">
-      <!-- Filter & Pool Toolbar -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-xs space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <button
-              type="button"
-              id="filter-all-btn"
-              onclick="setBowlFilter('all')"
-              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white shadow-xs"
-            >
-              All 36 Games
-            </button>
-            <button
-              type="button"
-              id="filter-incomplete-btn"
-              onclick="setBowlFilter('incomplete')"
-              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-            >
-              Incomplete (<span id="incomplete-bowl-count">36</span>)
-            </button>
-          </div>
-
-          <div class="flex items-center gap-1.5">
-            <button
-              type="button"
-              id="auto-popup-toggle-btn"
-              onclick="toggleAutoPointsPopup()"
-              class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors bg-emerald-50 border-emerald-200 text-emerald-800"
-            >
-              Auto-Prompt Pts: ON
-            </button>
-            <button
-              type="button"
-              onclick="togglePoolDrawer()"
-              class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"
-            >
-              Pool (<span id="remaining-pts-count">36</span> left) • <span id="pool-toggle-label">Show Grid</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Collapsible 1–36 Confidence Points Pool Grid -->
-        <div id="points-pool-grid" class="hidden pt-2 border-t border-slate-100 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-slate-600">Available Confidence Numbers (1–36):</span>
-            <button
-              type="button"
-              onclick="autoFillRemainingPoints()"
-              class="text-[11px] font-extrabold text-amber-700 hover:text-amber-800 underline"
-            >
-              Auto-Fill Remaining
-            </button>
-          </div>
-          <div id="pool-numbers-container" class="grid grid-cols-9 sm:grid-cols-12 gap-1"></div>
-        </div>
-      </div>
-
-      <!-- Bowl Game Cards Container -->
-      <div id="bowls-list-container" class="space-y-2.5"></div>
-
-      <!-- Continue to CFP Button -->
-      <div class="pt-1">
-        <button
-          type="button"
-          onclick="switchTab('cfp')"
-          class="w-full py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition-all"
-        >
-          <span>Continue to 2. CFP Bracket (44 Pts)</span>
-          <span>→</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- SECTION 2: 12-TEAM COLLEGE FOOTBALL PLAYOFF BRACKET       -->
-    <!-- ========================================================= -->
-    <section id="section-cfp" class="hidden space-y-3">
-      <div class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-xs flex items-center justify-between gap-2">
+    <!-- 36 Bowl Games Confidence Section -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
         <div>
-          <h2 class="text-sm font-extrabold text-amber-400">12-Team College Football Playoff</h2>
-          <p class="text-[11px] text-slate-300">R1 = 2 pts • QF = 4 pts • SF = 6 pts • Champ = 8 pts</p>
+          <h2 class="text-sm font-extrabold text-slate-900">2. 36 Bowl Games (Confidence Points 1–36)</h2>
+          <p class="text-[11px] text-slate-500">Official 2026–2027 bowl schedule (entries locked).</p>
         </div>
-        <div class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-right shrink-0">
-          <div class="text-[10px] uppercase text-slate-400 font-bold">CFP Pts</div>
-          <div class="text-sm font-black text-amber-400"><span id="cfp-banner-pts">0</span> / 44</div>
+        <div id="points-progress-pill" class="text-xs font-extrabold px-3 py-1 rounded-xl bg-rose-600 text-white">
+          🔒 Submissions Closed
         </div>
       </div>
 
-      <div id="cfp-bracket-container" class="space-y-4"></div>
-
-      <div class="pt-1">
-        <button
-          type="button"
-          onclick="switchTab('submit')"
-          class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition-all"
-        >
-          <span>Review & Submit Official Entry</span>
-          <span>→</span>
-        </button>
-      </div>
+      <div id="bowl-games-list" class="space-y-2.5"></div>
     </section>
 
-    <!-- ========================================================= -->
-    <!-- SECTION 3: REVIEW, SUBMIT & BACKUP TOOLS                  -->
-    <!-- ========================================================= -->
-    <section id="section-submit" class="hidden space-y-3.5">
-      <!-- Readiness Checklist Card -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-extrabold text-slate-900">Official Entry Checklist</h2>
-          <span id="readiness-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
-            Action Needed
-          </span>
-        </div>
-
-        <div id="validation-checklist" class="space-y-1.5 text-xs"></div>
-
-        <!-- Latest Receipt Banner -->
-        <div id="submission-receipt-banner" class="hidden"></div>
-
-        <!-- Primary Submit Button -->
-        <div class="pt-1 space-y-2">
-          <div class="flex items-center justify-between text-[11px] text-slate-500 px-0.5">
-            <span>Google Sheet Direct Sync</span>
-            <span id="cloud-status-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800">
-              🔒 Closed
-            </span>
-          </div>
-
-          <button
-            type="button"
-            id="submit-online-btn"
-            disabled
-            onclick="submitEntryOnline()"
-            class="w-full py-4 px-4 rounded-xl bg-slate-300 text-slate-600 font-extrabold text-sm sm:text-base flex items-center justify-between cursor-not-allowed"
-          >
-            <span class="flex items-center gap-2">
-              <span id="submit-online-btn-icon">🔒</span>
-              <span id="submit-online-btn-label">Submissions Closed</span>
-            </span>
-            <span id="submit-online-btn-badge" class="text-xs bg-slate-400/50 px-2.5 py-1 rounded-lg">
-              Locked
-            </span>
-          </button>
-        </div>
-
-        <!-- Secondary Export / Print / Copy Actions -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100">
-          <button
-            type="button"
-            onclick="copySummaryToClipboard()"
-            class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <span>📋</span>
-            <span>Copy Picks Summary</span>
-          </button>
-          <button
-            type="button"
-            onclick="printTwoPagePickSheet()"
-            class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <span>🖨️</span>
-            <span>2-Page PDF Sheet</span>
-          </button>
-          <button
-            type="button"
-            onclick="downloadPlayerCSV()"
-            class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <span>⬇️</span>
-            <span>Download CSV</span>
-          </button>
-        </div>
+    <!-- 12-Team CFP Playoff Bracket Section -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+      <div class="border-b border-slate-100 pb-2.5">
+        <h2 class="text-sm font-extrabold text-slate-900">3. 12-Team CFP Playoff Bracket (44 Pts Total)</h2>
+        <p class="text-[11px] text-slate-500">1st Round (2 pts) • Quarterfinals (4 pts) • Semifinals (6 pts) • National Champion (8 pts)</p>
       </div>
 
-      <!-- Submitted Entries Stored on This Device -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-extrabold text-slate-900">
-              Submitted Entries (This Device)
-              <span id="submitted-entries-count" class="ml-1 text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0</span>
-            </h3>
-            <p class="text-[11px] text-slate-500">Tap View to inspect picks, copy your BBP26 sync code, or print PDF.</p>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button
-              type="button"
-              onclick="openImportCodeModal()"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300"
-            >
-              ➕ Import Player Code
-            </button>
-            <button
-              type="button"
-              onclick="downloadMasterSubmissionsCSV()"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white"
-            >
-              📊 Master CSV
-            </button>
-          </div>
-        </div>
-
-        <div id="submitted-entries-list" class="space-y-2"></div>
-      </div>
-
-      <!-- Reset Card -->
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 flex items-center justify-between gap-2">
-        <div class="text-xs text-slate-500">Want to fill out a fresh bracket for another family member?</div>
-        <button
-          type="button"
-          onclick="openResetModal()"
-          class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200"
-        >
-          Clear Form
-        </button>
-      </div>
+      <div id="cfp-games-list" class="space-y-2.5"></div>
     </section>
+
+    <!-- Validation Message Box (Replaces alert()) -->
+    <div id="form-message-box" class="hidden rounded-2xl p-3.5 border text-xs font-bold"></div>
+
+    <!-- Submit Tab / Button (Locked & Showing Submissions Closed) -->
+    <div class="pt-1 space-y-2.5">
+      <button
+        type="button"
+        id="submit-picks-btn"
+        disabled
+        class="w-full py-3.5 px-5 rounded-2xl bg-rose-700 text-white font-black text-sm sm:text-base shadow-md cursor-not-allowed opacity-90 flex items-center justify-center gap-2"
+      >
+        <span>🔒 Submissions Closed</span>
+      </button>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <a
+          href="https://lahneburns.github.io/burns-bowl-picks-2026/tracker.html"
+          class="py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm text-center shadow-xs transition-all"
+        >
+          📱 Open Live Tracker App ↗
+        </a>
+        <a
+          href="https://lahneburns.wixsite.com/burns-bowl-picks"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs sm:text-sm text-center shadow-xs transition-all"
+        >
+          🌐 Visit Official Website ↗
+        </a>
+      </div>
+    </div>
+
   </main>
 
   <!-- ========================================================= -->
-  <!-- STICKY BOTTOM STATUS & QUICK-ACTION BAR                   -->
+  <!-- POST-SUBMISSION CONFIRMATION MODAL WITH LIVE LINKS        -->
   <!-- ========================================================= -->
-  <div class="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-xs text-white border-t border-slate-800 px-3 sm:px-4 py-2.5 no-print">
-    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <div id="bottom-status-title" class="text-xs sm:text-sm font-extrabold text-white truncate">
-          0 of 47 Picks Complete • 0 / 710 Pts
-        </div>
-        <div id="bottom-status-sub" class="text-[11px] text-slate-400 truncate">
-          36 bowl winners & 36 point slots left
-        </div>
+  <div id="submission-success-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-emerald-700 text-white p-5 text-center space-y-1">
+        <div class="text-3xl">🎉</div>
+        <h3 class="text-lg font-black">Picks Submitted Successfully!</h3>
+        <p id="submitted-player-subtitle" class="text-xs text-emerald-100 font-semibold"></p>
       </div>
-      <button
-        type="button"
-        id="bottom-action-btn"
-        onclick="handleBottomAction()"
-        class="shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-xs transition-all"
-      >
-        Next Bowl Game
-      </button>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- MODAL 1: CONFIDENCE POINTS SELECTOR (1–36)                -->
-  <!-- ========================================================= -->
-  <div
-    id="points-modal"
-    class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 no-print"
-    onclick="closePointsModal(event)"
-  >
-    <div
-      class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3 max-h-[88vh] overflow-y-auto"
-      onclick="event.stopPropagation()"
-    >
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h3 id="modal-game-title" class="text-sm sm:text-base font-extrabold text-slate-900">Assign Confidence Points</h3>
-          <p id="modal-game-subtitle" class="text-xs text-slate-500">Higher number = higher confidence (36 max)</p>
-        </div>
-        <button
-          type="button"
-          onclick="closePointsModal()"
-          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center"
-        >
-          ✕
-        </button>
-      </div>
-
-      <div id="modal-points-grid" class="grid grid-cols-6 gap-1.5"></div>
-
-      <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onclick="clearGamePoints()"
-          class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700"
-        >
-          Clear Points
-        </button>
-        <button
-          type="button"
-          onclick="closePointsModal()"
-          class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white"
-        >
-          Done
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- MODAL 2: VIEW SUBMITTED ENTRY BREAKDOWN & SYNC CODE       -->
-  <!-- ========================================================= -->
-  <div
-    id="view-entry-modal"
-    class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 no-print"
-    onclick="closeViewEntryModal(event)"
-  >
-    <div
-      class="bg-white w-full max-w-2xl rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col max-h-[88vh]"
-      onclick="event.stopPropagation()"
-    >
-      <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
-        <div>
-          <h3 id="view-entry-title" class="text-sm sm:text-base font-extrabold text-slate-900">Official Entry</h3>
-          <p id="view-entry-meta" class="text-[11px] text-slate-500 mt-0.5"></p>
-        </div>
-        <button
-          type="button"
-          onclick="closeViewEntryModal()"
-          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center shrink-0"
-        >
-          ✕
-        </button>
-      </div>
-
-      <div id="view-entry-body" class="py-3 overflow-y-auto space-y-3 text-xs flex-1"></div>
-
-      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          id="view-entry-copy-code-btn"
-          class="px-3 py-2 rounded-xl text-xs font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300"
-        >
-          📋 Copy Sync Code (BBP26)
-        </button>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            id="view-entry-load-btn"
-            class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800"
-          >
-            Load into Editor
-          </button>
-          <button
-            type="button"
-            id="view-entry-pdf-btn"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white"
-          >
-            🖨️ Print / PDF
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- MODAL 3: IMPORT PLAYER SYNC CODE (BBP26)                  -->
-  <!-- ========================================================= -->
-  <div
-    id="import-code-modal"
-    class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 no-print"
-    onclick="closeImportCodeModal(event)"
-  >
-    <div
-      class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-3"
-      onclick="event.stopPropagation()"
-    >
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Import Player Sync Code</h3>
-        <button
-          type="button"
-          onclick="closeImportCodeModal()"
-          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center"
-        >
-          ✕
-        </button>
-      </div>
-      <p class="text-xs text-slate-600">
-        Paste a player's text summary or <code class="bg-slate-100 px-1 rounded font-bold">BBP26:...</code> code below to decode their 47 picks and push directly to your Google Sheet.
-      </p>
-      <textarea
-        id="import-code-input"
-        rows="4"
-        placeholder="Paste message or BBP26:... code here"
-        class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500"
-      ></textarea>
-      <div class="flex justify-end gap-2">
-        <button
-          type="button"
-          onclick="closeImportCodeModal()"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onclick="processImportedPlayerCode()"
-          class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white"
-        >
-          Add to Master List
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- MODAL 4: CONFIRM CLEAR / RESET FORM                       -->
-  <!-- ========================================================= -->
-  <div
-    id="reset-modal"
-    class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 no-print"
-    onclick="closeResetModal(event)"
-  >
-    <div
-      class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-3"
-      onclick="event.stopPropagation()"
-    >
-      <h3 class="text-base font-extrabold text-slate-900">Clear Current Form?</h3>
-      <p class="text-xs text-slate-600">
-        This clears the active picks in the editor so you can enter a new bracket. Any entries already saved under <strong>Submitted Entries (This Device)</strong> will remain safe.
-      </p>
-      <div class="flex justify-end gap-2 pt-1">
-        <button
-          type="button"
-          onclick="closeResetModal()"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onclick="confirmResetAll()"
-          class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white"
-        >
-          Yes, Clear Form
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- WELCOME / FOLLOW COMPETITION OVERLAY BANNER               -->
-  <!-- ========================================================= -->
-  <div
-    id="welcome-overlay-modal"
-    class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 no-print"
-    onclick="closeWelcomeOverlay(event)"
-  >
-    <div
-      class="bg-slate-900 text-white w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl border-2 border-amber-400/80 space-y-4 relative"
-      onclick="event.stopPropagation()"
-    >
-      <button
-        type="button"
-        onclick="closeWelcomeOverlay()"
-        aria-label="Close overlay"
-        class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold flex items-center justify-center transition-colors"
-      >
-        ✕
-      </button>
-
-      <div class="flex items-center gap-3 pr-6">
-        <div class="w-12 h-12 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center text-2xl font-black shrink-0 shadow-md">
-          🏈
-        </div>
-        <div>
-          <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-600 text-white mb-1">
-            Bowl Season Is Underway!
-          </span>
-          <h2 class="text-base sm:text-lg font-extrabold leading-tight text-white">
-            Follow Along With the Competition!
-          </h2>
-        </div>
-      </div>
-
-      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-        Submissions are locked in! Track the live leaderboard, game-by-game results, and everyone's picks throughout bowl season by visiting the official <strong class="text-amber-400">Burns Bowl Picks Website</strong>:
-      </p>
-
-      <div class="space-y-2 pt-1">
+      <div class="p-5 space-y-3">
+        <p class="text-xs text-slate-600 text-center">
+          Your picks have been recorded. Use the links below anytime during bowl season to follow live scores and compare picks:
+        </p>
         <a
-          href="https://lahneburns.wixsite.com/burnsbowlpickems"
+          href="https://lahneburns.github.io/burns-bowl-picks-2026/tracker.html"
+          class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm shadow-sm transition-all"
+        >
+          <span>📱 Go to Live Mobile Tracker App</span>
+          <span>↗</span>
+        </a>
+        <a
+          href="https://lahneburns.wixsite.com/burns-bowl-picks"
           target="_blank"
           rel="noopener noreferrer"
-          class="w-full py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 transition-all"
+          class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm shadow-sm transition-all"
         >
-          <span>🏆 Visit Burns Bowl Picks Website</span>
+          <span>🌐 Visit Official Burns Bowl Website</span>
           <span>↗</span>
         </a>
         <button
           type="button"
-          onclick="viewSavedPicksFromOverlay()"
-          class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors"
+          onclick="document.getElementById('submission-success-modal').classList.add('hidden')"
+          class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all"
         >
-          View My Saved Picks on This Device
+          Close Window
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- TOAST NOTIFICATION BANNER                                 -->
-  <!-- ========================================================= -->
-  <div
-    id="toast-banner"
-    class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl border border-slate-700 flex items-center gap-2 no-print"
-  >
-    <span id="toast-icon">✅</span>
-    <span id="toast-text">Saved!</span>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- DEDICATED 2-PAGE PRINT / PDF PICK SHEET CONTAINER         -->
-  <!-- ========================================================= -->
-  <div id="print-sheet-container" aria-hidden="true"></div>
-
-  <!-- ========================================================= -->
-  <!-- APPLICATION LOGIC & DATA                                  -->
-  <!-- ========================================================= -->
   <script>
-    const GOOGLE_SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwLLuZN2o0nIZUuZY26gInboENndfZHGvrohbIeY8ku99JP83TgWy6mq94MboHO2iT5/exec";
-    const SUBMISSIONS_CLOSED = true; // Change to false to reopen submissions, or true to lock the app
+    // Google Apps Script Web App Endpoint for submitting picks
+    const APPS_SCRIPT_POST_URL = "https://script.google.com/macros/s/AKfycbzjZzrmjZ-7eg8iS5eIw2EeccqPHKJiCLQoDM-fRx_EjLI1zblcRrT9EcCG331E3_AD/exec";
 
     const BOWL_GAMES = [
-      { id: 1, date: "Dec 15", time: "11:00 AM", bowl: "Salute to Veterans Bowl", teamA: "Kennesaw State", teamB: "Tulsa" },
-      { id: 2, date: "Dec 15", time: "8:00 PM", bowl: "Frisco Football Classic", teamA: "North Texas", teamB: "Buffalo" },
-      { id: 3, date: "Dec 16", time: "2:00 PM", bowl: "San Juan Bowl", teamA: "Fresno State", teamB: "South Alabama" },
-      { id: 4, date: "Dec 18", time: "1:30 PM", bowl: "Boca Raton Bowl", teamA: "UConn", teamB: "Florida Atlantic" },
-      { id: 5, date: "Dec 18", time: "5:00 PM", bowl: "Gasparilla Bowl", teamA: "Cincinnati", teamB: "Alabama" },
-      { id: 6, date: "Dec 21", time: "12:30 PM", bowl: "Myrtle Beach Bowl", teamA: "Appalachian State", teamB: "Middle Tennessee" },
-      { id: 7, date: "Dec 21", time: "4:00 PM", bowl: "Famous Idaho Potato Bowl", teamA: "Western Michigan", teamB: "Texas State" },
-      { id: 8, date: "Dec 22", time: "10:00 AM", bowl: "Puerto Rico Bowl", teamA: "Delaware", teamB: "Miami (OH)" },
-      { id: 9, date: "Dec 22", time: "2:00 PM", bowl: "Cure Bowl", teamA: "Toledo", teamB: "Georgia Southern" },
-      { id: 10, date: "Dec 22", time: "5:30 PM", bowl: "Independence Bowl", teamA: "Arizona State", teamB: "Washington" },
-      { id: 11, date: "Dec 23", time: "11:00 AM", bowl: "New Orleans Bowl", teamA: "Louisiana", teamB: "Jacksonville State" },
-      { id: 12, date: "Dec 23", time: "2:30 PM", bowl: "Armed Forces Bowl", teamA: "UTSA", teamB: "Air Force" },
-      { id: 13, date: "Dec 23", time: "6:00 PM", bowl: "Poinsettia Bowl", teamA: "Oregon State", teamB: "Stanford" },
-      { id: 14, date: "Dec 23", time: "9:30 PM", bowl: "Frisco Bowl", teamA: "Liberty", teamB: "New Mexico" },
-      { id: 15, date: "Dec 24", time: "3:30 PM", bowl: "New Mexico Bowl", teamA: "Tulane", teamB: "Wyoming" },
-      { id: 16, date: "Dec 24", time: "7:00 PM", bowl: "Hawaiʻi Bowl", teamA: "San Diego State", teamB: "UNLV" },
-      { id: 17, date: "Dec 26", time: "10:00 AM", bowl: "Pinstripe Bowl", teamA: "Virginia", teamB: "Northwestern" },
-      { id: 18, date: "Dec 26", time: "1:15 PM", bowl: "Fenway Bowl", teamA: "Pittsburgh", teamB: "James Madison" },
-      { id: 19, date: "Dec 26", time: "4:30 PM", bowl: "Duke's Mayo Bowl", teamA: "Illinois", teamB: "North Carolina" },
-      { id: 20, date: "Dec 26", time: "8:00 PM", bowl: "68 Ventures Bowl", teamA: "Marshall", teamB: "Central Michigan" },
-      { id: 21, date: "Dec 26", time: "9:00 PM", bowl: "Cactus Bowl", teamA: "Minnesota", teamB: "UCF" },
-      { id: 22, date: "Dec 28", time: "1:00 PM", bowl: "Military Bowl", teamA: "Army", teamB: "Virginia Tech" },
-      { id: 23, date: "Dec 28", time: "4:30 PM", bowl: "Holiday Bowl", teamA: "Duke", teamB: "Arizona" },
-      { id: 24, date: "Dec 29", time: "11:00 AM", bowl: "Birmingham Bowl", teamA: "South Carolina", teamB: "East Carolina" },
-      { id: 25, date: "Dec 29", time: "2:30 PM", bowl: "Pop-Tarts Bowl", teamA: "Oklahoma State", teamB: "Clemson" },
-      { id: 26, date: "Dec 29", time: "6:00 PM", bowl: "Alamo Bowl", teamA: "Houston", teamB: "Oregon" },
-      { id: 27, date: "Dec 30", time: "1:00 PM", bowl: "Gator Bowl", teamA: "Louisville", teamB: "Auburn" },
-      { id: 28, date: "Dec 30", time: "4:30 PM", bowl: "Music City Bowl", teamA: "Penn State", teamB: "Kentucky" },
-      { id: 29, date: "Dec 31", time: "11:00 AM", bowl: "ReliaQuest Bowl", teamA: "Florida", teamB: "Nebraska" },
-      { id: 30, date: "Dec 31", time: "1:00 PM", bowl: "Sun Bowl", teamA: "SMU", teamB: "UCLA" },
-      { id: 31, date: "Dec 31", time: "2:30 PM", bowl: "Las Vegas Bowl", teamA: "USC", teamB: "Ole Miss" },
-      { id: 32, date: "Dec 31", time: "6:00 PM", bowl: "Texas Bowl", teamA: "Baylor", teamB: "Missouri" },
-      { id: 33, date: "Jan 2", time: "11:00 AM", bowl: "Citrus Bowl", teamA: "Oklahoma", teamB: "Wisconsin" },
-      { id: 34, date: "Jan 2", time: "12:00 PM", bowl: "First Responder Bowl", teamA: "Memphis", teamB: "Louisiana Tech" },
-      { id: 35, date: "Jan 2", time: "2:30 PM", bowl: "Arizona Bowl", teamA: "Ohio", teamB: "North Dakota State" },
-      { id: 36, date: "Jan 2", time: "3:30 PM", bowl: "Liberty Bowl", teamA: "LSU", teamB: "Iowa State" }
+      { id: 1, date: "Dec 15", bowl: "Salute to Veterans Bowl", teamA: "Kennesaw State", teamB: "Tulsa" },
+      { id: 2, date: "Dec 15", bowl: "Frisco Football Classic", teamA: "North Texas", teamB: "Buffalo" },
+      { id: 3, date: "Dec 16", bowl: "San Juan Bowl", teamA: "Fresno State", teamB: "South Alabama" },
+      { id: 4, date: "Dec 18", bowl: "Boca Raton Bowl", teamA: "UConn", teamB: "Florida Atlantic" },
+      { id: 5, date: "Dec 18", bowl: "Gasparilla Bowl", teamA: "Cincinnati", teamB: "Alabama" },
+      { id: 6, date: "Dec 21", bowl: "Myrtle Beach Bowl", teamA: "Appalachian State", teamB: "Middle Tennessee" },
+      { id: 7, date: "Dec 21", bowl: "Famous Idaho Potato Bowl", teamA: "Western Michigan", teamB: "Texas State" },
+      { id: 8, date: "Dec 22", bowl: "Puerto Rico Bowl", teamA: "Delaware", teamB: "Miami (OH)" },
+      { id: 9, date: "Dec 22", bowl: "Cure Bowl", teamA: "Toledo", teamB: "Georgia Southern" },
+      { id: 10, date: "Dec 22", bowl: "Independence Bowl", teamA: "Arizona State", teamB: "Washington" },
+      { id: 11, date: "Dec 23", bowl: "New Orleans Bowl", teamA: "Louisiana", teamB: "Jacksonville State" },
+      { id: 12, date: "Dec 23", bowl: "Armed Forces Bowl", teamA: "UTSA", teamB: "Air Force" },
+      { id: 13, date: "Dec 23", bowl: "Poinsettia Bowl", teamA: "Oregon State", teamB: "Stanford" },
+      { id: 14, date: "Dec 23", bowl: "Frisco Bowl", teamA: "Liberty", teamB: "New Mexico" },
+      { id: 15, date: "Dec 24", bowl: "New Mexico Bowl", teamA: "Tulane", teamB: "Wyoming" },
+      { id: 16, date: "Dec 24", bowl: "Hawaiʻi Bowl", teamA: "San Diego State", teamB: "UNLV" },
+      { id: 17, date: "Dec 26", bowl: "Pinstripe Bowl", teamA: "Virginia", teamB: "Northwestern" },
+      { id: 18, date: "Dec 26", bowl: "Fenway Bowl", teamA: "Pittsburgh", teamB: "James Madison" },
+      { id: 19, date: "Dec 26", bowl: "Duke's Mayo Bowl", teamA: "Illinois", teamB: "North Carolina" },
+      { id: 20, date: "Dec 26", bowl: "68 Ventures Bowl", teamA: "Marshall", teamB: "Central Michigan" },
+      { id: 21, date: "Dec 26", bowl: "Cactus Bowl", teamA: "Minnesota", teamB: "UCF" },
+      { id: 22, date: "Dec 28", bowl: "Military Bowl", teamA: "Army", teamB: "Virginia Tech" },
+      { id: 23, date: "Dec 28", bowl: "Holiday Bowl", teamA: "Duke", teamB: "Arizona" },
+      { id: 24, date: "Dec 29", bowl: "Birmingham Bowl", teamA: "South Carolina", teamB: "East Carolina" },
+      { id: 25, date: "Dec 29", bowl: "Pop-Tarts Bowl", teamA: "Oklahoma State", teamB: "Clemson" },
+      { id: 26, date: "Dec 29", bowl: "Alamo Bowl", teamA: "Houston", teamB: "Oregon" },
+      { id: 27, date: "Dec 30", bowl: "Gator Bowl", teamA: "Louisville", teamB: "Auburn" },
+      { id: 28, date: "Dec 30", bowl: "Music City Bowl", teamA: "Penn State", teamB: "Kentucky" },
+      { id: 29, date: "Dec 31", bowl: "ReliaQuest Bowl", teamA: "Florida", teamB: "Nebraska" },
+      { id: 30, date: "Dec 31", bowl: "Sun Bowl", teamA: "SMU", teamB: "UCLA" },
+      { id: 31, date: "Dec 31", bowl: "Las Vegas Bowl", teamA: "USC", teamB: "Ole Miss" },
+      { id: 32, date: "Dec 31", bowl: "Texas Bowl", teamA: "Baylor", teamB: "Missouri" },
+      { id: 33, date: "Jan 2", bowl: "Citrus Bowl", teamA: "Oklahoma", teamB: "Wisconsin" },
+      { id: 34, date: "Jan 2", bowl: "First Responder Bowl", teamA: "Memphis", teamB: "Louisiana Tech" },
+      { id: 35, date: "Jan 2", bowl: "Arizona Bowl", teamA: "Ohio", teamB: "North Dakota State" },
+      { id: 36, date: "Jan 2", bowl: "Liberty Bowl", teamA: "LSU", teamB: "Iowa State" }
     ];
 
-    const CFP_FIRST_ROUND = [
-      { id: "r1g1", label: "1st Round • Dec 19 (3:00 PM)", teamA: "#12 Boise State", teamB: "#5 Texas" },
-      { id: "r1g2", label: "1st Round • Dec 19 (7:00 PM)", teamA: "#9 Indiana", teamB: "#8 BYU" },
-      { id: "r1g3", label: "1st Round • Dec 20 (12:00 PM)", teamA: "#11 Iowa", teamB: "#6 Tennessee" },
-      { id: "r1g4", label: "1st Round • Dec 20 (3:30 PM)", teamA: "#10 Texas Tech", teamB: "#7 Miami (FL)" }
+    const CFP_GAMES = [
+      { key: "r1_g1", label: "CFP 1st Round G1 (Dec 19)", matchup: "#12 Boise State vs. #5 Texas", pts: 2, options: ["Boise State", "Texas"] },
+      { key: "r1_g2", label: "CFP 1st Round G2 (Dec 19)", matchup: "#9 Indiana vs. #8 BYU", pts: 2, options: ["Indiana", "BYU"] },
+      { key: "r1_g3", label: "CFP 1st Round G3 (Dec 20)", matchup: "#11 Iowa vs. #6 Tennessee", pts: 2, options: ["Iowa", "Tennessee"] },
+      { key: "r1_g4", label: "CFP 1st Round G4 (Dec 20)", matchup: "#10 Texas Tech vs. #7 Miami (FL)", pts: 2, options: ["Texas Tech", "Miami (FL)"] },
+      { key: "qf4", label: "CFP Quarterfinal 4 • Fiesta Bowl (Dec 30)", matchup: "Winner R1 G4 vs. #2 Utah", pts: 4, options: ["Utah", "Texas Tech", "Miami (FL)"] },
+      { key: "qf1", label: "CFP Quarterfinal 1 • Cotton Bowl (Jan 1)", matchup: "Winner R1 G1 vs. #4 Wake Forest", pts: 4, options: ["Wake Forest", "Boise State", "Texas"] },
+      { key: "qf2", label: "CFP Quarterfinal 2 • Peach Bowl (Jan 1)", matchup: "Winner R1 G2 vs. #1 Georgia", pts: 4, options: ["Georgia", "Indiana", "BYU"] },
+      { key: "qf3", label: "CFP Quarterfinal 3 • Rose Bowl (Jan 1)", matchup: "Winner R1 G3 vs. #3 Notre Dame", pts: 4, options: ["Notre Dame", "Iowa", "Tennessee"] },
+      { key: "sf1", label: "CFP Semifinal 1 • Orange Bowl (Jan 14)", matchup: "Top Bracket Semifinal Winner", pts: 6, options: ["Georgia", "Wake Forest", "Texas", "Indiana", "BYU", "Boise State"] },
+      { key: "sf2", label: "CFP Semifinal 2 • Sugar Bowl (Jan 15)", matchup: "Bottom Bracket Semifinal Winner", pts: 6, options: ["Utah", "Notre Dame", "Tennessee", "Miami (FL)", "Texas Tech", "Iowa"] },
+      { key: "champion", label: "CFP National Championship (Jan 25)", matchup: "2026–2027 National Champion", pts: 8, options: ["Georgia", "Utah", "Notre Dame", "Wake Forest", "Texas", "Tennessee", "Miami (FL)", "BYU", "Indiana", "Texas Tech", "Iowa", "Boise State"] }
     ];
 
-    const CFP_QUARTERFINALS = [
-      { id: "qf1", label: "Fiesta Bowl • Dec 30 (8:00 PM)", sourceR1: "r1g1", byeTeam: "#4 Wake Forest" },
-      { id: "qf2", label: "Sugar Bowl • Dec 31 (8:00 PM)", sourceR1: "r1g2", byeTeam: "#1 Georgia" },
-      { id: "qf3", label: "Rose Bowl • Jan 1 (3:00 PM)", sourceR1: "r1g3", byeTeam: "#3 Notre Dame" },
-      { id: "qf4", label: "Orange Bowl • Jan 1 (7:00 PM)", sourceR1: "r1g4", byeTeam: "#2 Utah" }
-    ];
-
-    const CFP_SEMIFINALS = [
-      { id: "sf1", label: "Peach Bowl • Jan 9 (7:00 PM)", sourceA: "qf1", sourceB: "qf2" },
-      { id: "sf2", label: "Cotton Bowl • Jan 10 (7:00 PM)", sourceA: "qf3", sourceB: "qf4" }
-    ];
-
-    const STORAGE_KEY = "burns_bowl_picks_2026_v1";
-    const LOCAL_HISTORY_KEY = "burns_bowl_picks_submitted_history_2026";
-    const AUTO_POPUP_PREF_KEY = "burns_bowl_picks_auto_popup_2026";
-
-    let state = {
-      name: "",
-      phone: "",
-      payment: "Venmo (@LahneBurns)",
-      bowlWinners: {},
-      bowlPoints: {},
-      cfpPicks: {
-        r1g1: "", r1g2: "", r1g3: "", r1g4: "",
-        qf1: "", qf2: "", qf3: "", qf4: "",
-        sf1: "", sf2: "",
-        champ: ""
-      }
-    };
-
-    let activeTab = "bowls";
-    let bowlFilter = "all";
-    let poolDrawerOpen = false;
-    let activeModalGameId = null;
-    let autoPromptPointsOnPick = localStorage.getItem(AUTO_POPUP_PREF_KEY) !== "false";
-
-    // =========================================================
-    // STATE PERSISTENCE (LOCAL STORAGE)
-    // =========================================================
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          state = {
-            ...state,
-            ...parsed,
-            bowlWinners: parsed.bowlWinners || {},
-            bowlPoints: parsed.bowlPoints || {},
-            cfpPicks: { ...state.cfpPicks, ...(parsed.cfpPicks || {}) }
-          };
-        }
-      } catch (e) {
-        console.warn("Could not load saved picks:", e);
-      }
+    function openQuickLinksOverlay() {
+      document.getElementById("quick-links-overlay").classList.remove("hidden");
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn("Could not save picks:", e);
-      }
+    function closeQuickLinksOverlay() {
+      document.getElementById("quick-links-overlay").classList.add("hidden");
     }
 
-    // =========================================================
-    // NAVIGATION & UI TABS
-    // =========================================================
-    function toggleRulesPanel() {
-      const body = document.getElementById("rules-panel-body");
-      const chevron = document.getElementById("rules-chevron");
-      const isHidden = body.classList.contains("hidden");
-      body.classList.toggle("hidden", !isHidden);
-      chevron.textContent = isHidden ? "Hide ▲" : "Show ▼";
-    }
+    function renderFormGames() {
+      const bowlContainer = document.getElementById("bowl-games-list");
+      const ptsOptions = ['<option value="">Closed</option>']
+        .concat(Array.from({ length: 36 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`))
+        .join("");
 
-    function switchTab(tab) {
-      activeTab = tab;
-      const sections = ["bowls", "cfp", "submit"];
-      sections.forEach(s => {
-        const secEl = document.getElementById(`section-${s}`);
-        const tabEl = document.getElementById(`tab-${s}`);
-        if (s === tab) {
-          secEl.classList.remove("hidden");
-          tabEl.className = "py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-amber-500 text-slate-950 shadow-sm flex items-center justify-center gap-1";
-        } else {
-          secEl.classList.add("hidden");
-          tabEl.className = "py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white flex items-center justify-center gap-1";
-        }
-      });
-
-      if (tab === "cfp") renderCFPBracket();
-      if (tab === "submit") {
-        renderValidationChecklist();
-        renderSubmittedHistory();
-        updateSubmissionReceiptUI();
-      }
-      updateTrackerAndBadges();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function updatePlayerInfo() {
-      state.name = document.getElementById("player-name").value;
-      state.phone = document.getElementById("player-phone").value;
-      saveState();
-      if (activeTab === "submit") renderValidationChecklist();
-    }
-
-    function setPaymentMethod(method) {
-      state.payment = method;
-      saveState();
-      updatePaymentButtons();
-      if (activeTab === "submit") renderValidationChecklist();
-    }
-
-    function updatePaymentButtons() {
-      const venmoBtn = document.getElementById("pay-venmo-btn");
-      const cashBtn = document.getElementById("pay-cash-btn");
-      if (state.payment.startsWith("Venmo")) {
-        venmoBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold border transition-all bg-sky-50 border-sky-500 text-sky-800";
-        cashBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold border transition-all bg-slate-50 border-slate-200 text-slate-600";
-      } else {
-        cashBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold border transition-all bg-emerald-50 border-emerald-500 text-emerald-800";
-        venmoBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold border transition-all bg-slate-50 border-slate-200 text-slate-600";
-      }
-    }
-
-    // =========================================================
-    // BOWL GAMES RENDERING & CONFIDENCE POINTS LOGIC
-    // =========================================================
-    function getUsedPointsMap() {
-      const used = {};
-      for (const [gameId, pts] of Object.entries(state.bowlPoints)) {
-        const num = Number(pts);
-        if (num >= 1 && num <= 36) {
-          used[num] = Number(gameId);
-        }
-      }
-      return used;
-    }
-
-    function renderBowlCards() {
-      const container = document.getElementById("bowls-list-container");
-      const usedMap = getUsedPointsMap();
-      let html = "";
-      let visibleCount = 0;
-
-      BOWL_GAMES.forEach(game => {
-        const winner = state.bowlWinners[game.id] || "";
-        const pts = Number(state.bowlPoints[game.id]) || 0;
-        const isComplete = Boolean(winner) && pts >= 1 && pts <= 36;
-
-        if (bowlFilter === "incomplete" && isComplete) return;
-        visibleCount++;
-
-        const teamASelected = winner === game.teamA;
-        const teamBSelected = winner === game.teamB;
-
-        html += `
-          <article
-            id="bowl-card-${game.id}"
-            class="bg-white rounded-2xl border ${isComplete ? 'border-emerald-200' : 'border-slate-200/90'} shadow-xs p-3 transition-all"
-          >
-            <!-- Top Metadata Row -->
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600">
-                    #${game.id}
-                  </span>
-                  <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
-                    ${game.bowl}
-                  </h3>
-                </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">
-                  ${game.date} • ${game.time} CT
-                </p>
-              </div>
-
-              <!-- Confidence Point Selector Pill -->
-              <button
-                type="button"
-                onclick="openPointsModal(${game.id})"
-                class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold transition-all ${
-                  pts
-                    ? 'bg-emerald-50 border-emerald-400 text-emerald-900 shadow-2xs'
-                    : 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
-                }"
-              >
-                <span class="text-[10px] uppercase tracking-wider opacity-75">Pts:</span>
-                <span class="text-sm font-black">${pts || '—'}</span>
-                <span class="text-[10px] opacity-70">▼</span>
-              </button>
-            </div>
-
-            <!-- Two-Team Tap Buttons -->
-            <div class="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onclick="selectBowlWinner(${game.id}, '${escapeQuotes(game.teamA)}')"
-                class="py-2.5 px-3 rounded-xl border text-left text-xs sm:text-sm font-bold transition-all flex items-center justify-between gap-1.5 ${
-                  teamASelected
-                    ? 'bg-slate-900 border-slate-900 text-white shadow-sm'
-                    : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'
-                }"
-              >
-                <span class="truncate">${game.teamA}</span>
-                <span class="shrink-0 text-xs">${teamASelected ? '✔' : ''}</span>
-              </button>
-
-              <button
-                type="button"
-                onclick="selectBowlWinner(${game.id}, '${escapeQuotes(game.teamB)}')"
-                class="py-2.5 px-3 rounded-xl border text-left text-xs sm:text-sm font-bold transition-all flex items-center justify-between gap-1.5 ${
-                  teamBSelected
-                    ? 'bg-slate-900 border-slate-900 text-white shadow-sm'
-                    : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'
-                }"
-              >
-                <span class="truncate">${game.teamB}</span>
-                <span class="shrink-0 text-xs">${teamBSelected ? '✔' : ''}</span>
-              </button>
-            </div>
-          </article>
-        `;
-      });
-
-      if (visibleCount === 0) {
-        html = `
-          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center space-y-2">
-            <div class="text-2xl">🎉</div>
-            <h3 class="text-sm font-extrabold text-emerald-900">All 36 Bowl Games Complete!</h3>
-            <p class="text-xs text-emerald-700">Every game has a winner and unique confidence point value (1–36).</p>
-            <button
-              type="button"
-              onclick="setBowlFilter('all')"
-              class="mt-1 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"
+      bowlContainer.innerHTML = BOWL_GAMES.map(g => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 opacity-80">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold text-slate-500">#${g.id} • ${g.date}</div>
+            <div class="text-xs font-extrabold text-slate-900 truncate">${g.bowl}</div>
+            <div class="text-[11px] font-semibold text-slate-600 truncate">${g.teamA} vs. ${g.teamB}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <select
+              id="bowl-pick-${g.id}"
+              disabled
+              class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-100 text-xs font-bold text-slate-500 cursor-not-allowed"
             >
-              Show All 36 Games
-            </button>
+              <option value="">Locked</option>
+              <option value="${g.teamA}">${g.teamA}</option>
+              <option value="${g.teamB}">${g.teamB}</option>
+            </select>
+            <select
+              id="bowl-pts-${g.id}"
+              disabled
+              class="w-20 px-2 py-1.5 rounded-lg border border-slate-300 bg-slate-100 text-xs font-extrabold text-slate-500 cursor-not-allowed"
+            >
+              ${ptsOptions}
+            </select>
           </div>
-        `;
-      }
+        </div>
+      `).join("");
 
-      container.innerHTML = html;
-      renderPoolGrid(usedMap);
-      if (SUBMISSIONS_CLOSED) applySubmissionsClosedMode();
-    }
-
-    function selectBowlWinner(gameId, teamName) {
-      if (SUBMISSIONS_CLOSED) return;
-      state.bowlWinners[gameId] = teamName;
-      saveState();
-      renderBowlCards();
-      updateTrackerAndBadges();
-
-      // Automatically prompt for confidence points if enabled & game has no points yet
-      const currentPts = Number(state.bowlPoints[gameId]) || 0;
-      if (autoPromptPointsOnPick && currentPts === 0) {
-        openPointsModal(gameId);
-      }
-    }
-
-    function toggleAutoPointsPopup() {
-      autoPromptPointsOnPick = !autoPromptPointsOnPick;
-      localStorage.setItem(AUTO_POPUP_PREF_KEY, String(autoPromptPointsOnPick));
-      updateAutoPopupToggleUI();
-      showToast(
-        autoPromptPointsOnPick
-          ? "Auto-prompt for points turned ON"
-          : "Auto-prompt for points turned OFF",
-        autoPromptPointsOnPick ? "⚡" : "🔕"
-      );
-    }
-
-    function updateAutoPopupToggleUI() {
-      const btn = document.getElementById("auto-popup-toggle-btn");
-      if (!btn) return;
-      if (autoPromptPointsOnPick) {
-        btn.textContent = "Auto-Prompt Pts: ON";
-        btn.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors bg-emerald-50 border-emerald-200 text-emerald-800";
-      } else {
-        btn.textContent = "Auto-Prompt Pts: OFF";
-        btn.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors bg-slate-100 border-slate-200 text-slate-600";
-      }
-    }
-
-    function setBowlFilter(filter) {
-      bowlFilter = filter;
-      const allBtn = document.getElementById("filter-all-btn");
-      const incBtn = document.getElementById("filter-incomplete-btn");
-      if (filter === "all") {
-        allBtn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white shadow-xs";
-        incBtn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50";
-      } else {
-        incBtn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white shadow-xs";
-        allBtn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50";
-      }
-      renderBowlCards();
-    }
-
-    function togglePoolDrawer() {
-      poolDrawerOpen = !poolDrawerOpen;
-      const grid = document.getElementById("points-pool-grid");
-      const label = document.getElementById("pool-toggle-label");
-      grid.classList.toggle("hidden", !poolDrawerOpen);
-      label.textContent = poolDrawerOpen ? "Hide Grid" : "Show Grid";
-    }
-
-    function renderPoolGrid(usedMap) {
-      const container = document.getElementById("pool-numbers-container");
-      let remaining = 0;
-      let html = "";
-      for (let n = 36; n >= 1; n--) {
-        const assignedGame = usedMap[n];
-        if (!assignedGame) remaining++;
-        html += `
-          <div
-            title="${assignedGame ? `Used on Game #${assignedGame}` : `Available (${n} pts)`}"
-            class="py-1 rounded-lg text-center text-xs font-extrabold border ${
-              assignedGame
-                ? 'bg-slate-100 border-slate-200 text-slate-400 line-through'
-                : 'bg-emerald-50 border-emerald-300 text-emerald-800'
-            }"
+      const cfpContainer = document.getElementById("cfp-games-list");
+      cfpContainer.innerHTML = CFP_GAMES.map(c => `
+        <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 opacity-80">
+          <div class="min-w-0">
+            <div class="text-[10px] font-extrabold text-amber-800">${c.label} • ${c.pts} Pts</div>
+            <div class="text-xs font-bold text-slate-900">${c.matchup}</div>
+          </div>
+          <select
+            id="cfp-pick-${c.key}"
+            disabled
+            class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-100 text-xs font-extrabold text-slate-500 cursor-not-allowed shrink-0"
           >
-            ${n}
-          </div>
-        `;
-      }
-      container.innerHTML = html;
-      document.getElementById("remaining-pts-count").textContent = remaining;
-    }
-
-    // =========================================================
-    // CONFIDENCE POINTS MODAL
-    // =========================================================
-    function openPointsModal(gameId) {
-      activeModalGameId = gameId;
-      const game = BOWL_GAMES.find(g => g.id === gameId);
-      const usedMap = getUsedPointsMap();
-      const currentPts = Number(state.bowlPoints[gameId]) || 0;
-
-      document.getElementById("modal-game-title").textContent = `#${game.id} ${game.bowl}`;
-      document.getElementById("modal-game-subtitle").textContent = `${game.teamA} vs. ${game.teamB}`;
-
-      let gridHtml = "";
-      for (let n = 36; n >= 1; n--) {
-        const holderId = usedMap[n];
-        const isCurrent = holderId === gameId;
-        const isUsedElsewhere = holderId && holderId !== gameId;
-
-        let btnClass = "bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-900";
-        let subLabel = "Open";
-
-        if (isCurrent) {
-          btnClass = "bg-amber-500 border-amber-600 text-slate-950 ring-2 ring-amber-300";
-          subLabel = "Current";
-        } else if (isUsedElsewhere) {
-          btnClass = "bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-500";
-          subLabel = `#${holderId}`;
-        }
-
-        gridHtml += `
-          <button
-            type="button"
-            onclick="assignConfidencePoint(${gameId}, ${n})"
-            class="py-2 px-1 rounded-xl border text-center transition-all ${btnClass}"
-          >
-            <div class="text-sm font-black leading-none">${n}</div>
-            <div class="text-[9px] font-semibold mt-0.5 opacity-80">${subLabel}</div>
-          </button>
-        `;
-      }
-
-      document.getElementById("modal-points-grid").innerHTML = gridHtml;
-      document.getElementById("points-modal").classList.remove("hidden");
-    }
-
-    function assignConfidencePoint(gameId, pointsValue) {
-      const usedMap = getUsedPointsMap();
-      const previousHolderId = usedMap[pointsValue];
-      const currentGameOldPoints = Number(state.bowlPoints[gameId]) || 0;
-
-      // If another game held pointsValue, swap if current game had points, otherwise move cleanly
-      if (previousHolderId && previousHolderId !== gameId) {
-        if (currentGameOldPoints > 0) {
-          state.bowlPoints[previousHolderId] = currentGameOldPoints;
-          showToast(`Swapped ${pointsValue} pts & ${currentGameOldPoints} pts with Game #${previousHolderId}`, "🔄");
-        } else {
-          delete state.bowlPoints[previousHolderId];
-          showToast(`Moved ${pointsValue} pts from Game #${previousHolderId}`, "↪️");
-        }
-      }
-
-      state.bowlPoints[gameId] = pointsValue;
-      saveState();
-      closePointsModal();
-      renderBowlCards();
-      updateTrackerAndBadges();
-    }
-
-    function clearGamePoints() {
-      if (!activeModalGameId) return;
-      delete state.bowlPoints[activeModalGameId];
-      saveState();
-      closePointsModal();
-      renderBowlCards();
-      updateTrackerAndBadges();
-    }
-
-    function closePointsModal(event) {
-      if (event && event.target !== event.currentTarget) return;
-      document.getElementById("points-modal").classList.add("hidden");
-      activeModalGameId = null;
-    }
-
-    function autoFillRemainingPoints() {
-      const usedMap = getUsedPointsMap();
-      const available = [];
-      for (let n = 36; n >= 1; n--) {
-        if (!usedMap[n]) available.push(n);
-      }
-
-      if (available.length === 0) {
-        showToast("All 36 confidence numbers are already assigned!", "✅");
-        return;
-      }
-
-      let idx = 0;
-      BOWL_GAMES.forEach(g => {
-        if (!state.bowlPoints[g.id] && idx < available.length) {
-          state.bowlPoints[g.id] = available[idx++];
-        }
-      });
-
-      saveState();
-      renderBowlCards();
-      updateTrackerAndBadges();
-      showToast(`Assigned ${idx} remaining confidence points!`, "✨");
-    }
-
-    function jumpToNextIncompleteBowl() {
-      if (activeTab !== "bowls") switchTab("bowls");
-      const nextGame = BOWL_GAMES.find(g => !state.bowlWinners[g.id] || !state.bowlPoints[g.id]);
-      if (!nextGame) {
-        showToast("All 36 bowl games are complete!", "🎉");
-        switchTab("cfp");
-        return;
-      }
-      if (bowlFilter === "incomplete") renderBowlCards();
-      const card = document.getElementById(`bowl-card-${nextGame.id}`);
-      if (card) {
-        card.scrollIntoView({ behavior: "smooth", block: "center" });
-        card.classList.remove("card-highlight");
-        void card.offsetWidth;
-        card.classList.add("card-highlight");
-      }
-    }
-
-    // =========================================================
-    // 12-TEAM CFP BRACKET CASCADE LOGIC & RENDERING
-    // =========================================================
-    function sanitizeCFPBracket() {
-      const p = state.cfpPicks;
-
-      // Quarterfinals depend on First Round winners + Bye seeds
-      CFP_QUARTERFINALS.forEach(qf => {
-        const r1Winner = p[qf.sourceR1];
-        const validTeams = [qf.byeTeam];
-        if (r1Winner) validTeams.push(r1Winner);
-        if (p[qf.id] && !validTeams.includes(p[qf.id])) {
-          p[qf.id] = "";
-        }
-      });
-
-      // Semifinals depend on Quarterfinal winners
-      CFP_SEMIFINALS.forEach(sf => {
-        const validTeams = [p[sf.sourceA], p[sf.sourceB]].filter(Boolean);
-        if (p[sf.id] && !validTeams.includes(p[sf.id])) {
-          p[sf.id] = "";
-        }
-      });
-
-      // Championship depends on Semifinal winners
-      const validFinalists = [p.sf1, p.sf2].filter(Boolean);
-      if (p.champ && !validFinalists.includes(p.champ)) {
-        p.champ = "";
-      }
-    }
-
-    function selectCFPPick(slotId, teamName) {
-      if (SUBMISSIONS_CLOSED) return;
-      if (!teamName) return;
-      state.cfpPicks[slotId] = teamName;
-      sanitizeCFPBracket();
-      saveState();
-      renderCFPBracket();
-      updateTrackerAndBadges();
-    }
-
-    function renderCFPBracket() {
-      sanitizeCFPBracket();
-      const p = state.cfpPicks;
-      const container = document.getElementById("cfp-bracket-container");
-
-      // Round 1 HTML
-      const r1Html = CFP_FIRST_ROUND.map(g => renderCFPMatchCard(g.id, g.label, g.teamA, g.teamB, 2)).join("");
-
-      // Quarterfinals HTML
-      const qfHtml = CFP_QUARTERFINALS.map(qf => {
-        const challenger = p[qf.sourceR1] || "";
-        return renderCFPMatchCard(
-          qf.id,
-          qf.label,
-          challenger,
-          qf.byeTeam,
-          4,
-          challenger ? "" : "Pick 1st Round winner above"
-        );
-      }).join("");
-
-      // Semifinals HTML
-      const sfHtml = CFP_SEMIFINALS.map(sf => {
-        const teamA = p[sf.sourceA] || "";
-        const teamB = p[sf.sourceB] || "";
-        return renderCFPMatchCard(
-          sf.id,
-          sf.label,
-          teamA,
-          teamB,
-          6,
-          (!teamA || !teamB) ? "Pick Quarterfinal winners above" : ""
-        );
-      }).join("");
-
-      // National Championship HTML
-      const champHtml = renderCFPMatchCard(
-        "champ",
-        "CFP National Championship • Jan 18, 2027 (6:30 PM)",
-        p.sf1 || "",
-        p.sf2 || "",
-        8,
-        (!p.sf1 || !p.sf2) ? "Pick Semifinal winners above" : "",
-        true
-      );
-
-      container.innerHTML = `
-        <div class="space-y-2">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">
-            Round 1 — Campus Sites (2 Pts Each)
-          </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${r1Html}</div>
-        </div>
-
-        <div class="space-y-2">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">
-            Quarterfinals — New Year's Six (4 Pts Each)
-          </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${qfHtml}</div>
-        </div>
-
-        <div class="space-y-2">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">
-            Semifinals (6 Pts Each)
-          </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${sfHtml}</div>
-        </div>
-
-        <div class="space-y-2">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-600 px-1">
-            🏆 National Championship (8 Pts)
-          </h3>
-          ${champHtml}
-        </div>
-      `;
-      if (SUBMISSIONS_CLOSED) applySubmissionsClosedMode();
-    }
-
-    function renderCFPMatchCard(slotId, label, teamA, teamB, pts, helperText = "", isChamp = false) {
-      const selected = state.cfpPicks[slotId] || "";
-      const borderClass = isChamp
-        ? (selected ? "border-amber-500 ring-2 ring-amber-200" : "border-amber-300")
-        : (selected ? "border-emerald-300" : "border-slate-200");
-
-      return `
-        <div class="bg-white rounded-2xl border ${borderClass} p-3 shadow-xs space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold text-slate-600">${label}</span>
-            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isChamp ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'}">
-              ${pts} pts
-            </span>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            ${renderCFPTeamButton(slotId, teamA, selected === teamA)}
-            ${renderCFPTeamButton(slotId, teamB, selected === teamB)}
-          </div>
-
-          ${helperText ? `<p class="text-[10px] text-amber-700 font-medium">${helperText}</p>` : ""}
-        </div>
-      `;
-    }
-
-    function renderCFPTeamButton(slotId, teamName, isSelected) {
-      if (!teamName) {
-        return `
-          <div class="py-2.5 px-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 text-slate-400 text-xs font-semibold text-center">
-            TBD
-          </div>
-        `;
-      }
-      return `
-        <button
-          type="button"
-          onclick="selectCFPPick('${slotId}', '${escapeQuotes(teamName)}')"
-          class="py-2.5 px-3 rounded-xl border text-left text-xs font-bold transition-all flex items-center justify-between gap-1 ${
-            isSelected
-              ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
-              : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'
-          }"
-        >
-          <span class="truncate">${teamName}</span>
-          <span class="shrink-0">${isSelected ? '✔' : ''}</span>
-        </button>
-      `;
-    }
-
-    // =========================================================
-    // TRACKING, PROGRESS BARS & VALIDATION
-    // =========================================================
-    function getCompletionStats() {
-      let bowlWinnersCount = 0;
-      let bowlPointsCount = 0;
-      let bowlPointsSum = 0;
-      const usedSet = new Set();
-      let duplicatePoints = false;
-
-      BOWL_GAMES.forEach(g => {
-        if (state.bowlWinners[g.id]) bowlWinnersCount++;
-        const pts = Number(state.bowlPoints[g.id]) || 0;
-        if (pts >= 1 && pts <= 36) {
-          bowlPointsCount++;
-          bowlPointsSum += pts;
-          if (usedSet.has(pts)) duplicatePoints = true;
-          usedSet.add(pts);
-        }
-      });
-
-      const cfpKeys = ["r1g1", "r1g2", "r1g3", "r1g4", "qf1", "qf2", "qf3", "qf4", "sf1", "sf2", "champ"];
-      let cfpCount = 0;
-      let cfpPointsSum = 0;
-
-      cfpKeys.forEach(k => {
-        if (state.cfpPicks[k]) {
-          cfpCount++;
-          if (k.startsWith("r1")) cfpPointsSum += 2;
-          else if (k.startsWith("qf")) cfpPointsSum += 4;
-          else if (k.startsWith("sf")) cfpPointsSum += 6;
-          else if (k === "champ") cfpPointsSum += 8;
-        }
-      });
-
-      const totalPicks = bowlWinnersCount + cfpCount;
-      const totalPoints = bowlPointsSum + cfpPointsSum;
-      const bowlsFullyComplete = bowlWinnersCount === 36 && bowlPointsCount === 36 && !duplicatePoints;
-      const cfpFullyComplete = cfpCount === 11;
-
-      return {
-        bowlWinnersCount,
-        bowlPointsCount,
-        bowlPointsSum,
-        duplicatePoints,
-        cfpCount,
-        cfpPointsSum,
-        totalPicks,
-        totalPoints,
-        bowlsFullyComplete,
-        cfpFullyComplete
-      };
-    }
-
-    function updateTrackerAndBadges() {
-      const stats = getCompletionStats();
-
-      // Header meters
-      document.getElementById("header-total-pts").textContent = stats.totalPoints;
-      document.getElementById("header-bowls-count").textContent = `${stats.bowlWinnersCount}/36`;
-      document.getElementById("header-bowl-pts").textContent = `${stats.bowlPointsSum}/666 pts`;
-      document.getElementById("header-bowls-bar").style.width = `${Math.round(((stats.bowlWinnersCount + stats.bowlPointsCount) / 72) * 100)}%`;
-
-      document.getElementById("header-cfp-count").textContent = `${stats.cfpCount}/11`;
-      document.getElementById("header-cfp-pts").textContent = `${stats.cfpPointsSum}/44 pts`;
-      document.getElementById("header-cfp-bar").style.width = `${Math.round((stats.cfpCount / 11) * 100)}%`;
-
-      const cfpBannerPts = document.getElementById("cfp-banner-pts");
-      if (cfpBannerPts) cfpBannerPts.textContent = stats.cfpPointsSum;
-
-      // Incomplete bowl counter
-      let incompleteBowls = 0;
-      BOWL_GAMES.forEach(g => {
-        if (!state.bowlWinners[g.id] || !state.bowlPoints[g.id]) incompleteBowls++;
-      });
-      document.getElementById("incomplete-bowl-count").textContent = incompleteBowls;
-
-      // Tab completion dots
-      const badgeBowls = document.getElementById("badge-bowls");
-      badgeBowls.className = `inline-block w-2 h-2 rounded-full ${stats.bowlsFullyComplete ? 'bg-emerald-500' : 'bg-rose-500'}`;
-
-      const badgeCfp = document.getElementById("badge-cfp");
-      badgeCfp.className = `inline-block w-2 h-2 rounded-full ${stats.cfpFullyComplete ? 'bg-emerald-500' : 'bg-rose-500'}`;
-
-      // Sticky bottom bar
-      const bottomTitle = document.getElementById("bottom-status-title");
-      const bottomSub = document.getElementById("bottom-status-sub");
-      const bottomBtn = document.getElementById("bottom-action-btn");
-
-      bottomTitle.textContent = `${stats.totalPicks} of 47 Picks Complete • ${stats.totalPoints} / 710 Pts`;
-
-      if (stats.bowlsFullyComplete && stats.cfpFullyComplete && state.name.trim()) {
-        bottomSub.textContent = "All picks & points complete! Ready to submit.";
-        bottomBtn.textContent = "Review & Submit";
-        bottomBtn.className = "shrink-0 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-xs transition-all";
-      } else if (!stats.bowlsFullyComplete) {
-        bottomSub.textContent = `${36 - stats.bowlWinnersCount} bowl winners & ${36 - stats.bowlPointsCount} point slots left`;
-        bottomBtn.textContent = "Next Bowl Game";
-        bottomBtn.className = "shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-xs transition-all";
-      } else if (!stats.cfpFullyComplete) {
-        bottomSub.textContent = `${11 - stats.cfpCount} CFP playoff picks remaining`;
-        bottomBtn.textContent = "Finish CFP";
-        bottomBtn.className = "shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-xs transition-all";
-      } else {
-        bottomSub.textContent = "Enter your full name at the top to finish";
-        bottomBtn.textContent = "Go to Submit";
-        bottomBtn.className = "shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-xs transition-all";
-      }
-    }
-
-    function handleBottomAction() {
-      const stats = getCompletionStats();
-      if (!stats.bowlsFullyComplete) {
-        jumpToNextIncompleteBowl();
-      } else if (!stats.cfpFullyComplete) {
-        switchTab("cfp");
-      } else {
-        switchTab("submit");
-      }
-    }
-
-    function renderValidationChecklist() {
-      const stats = getCompletionStats();
-      const hasName = Boolean(state.name.trim());
-      const items = [
-        {
-          ok: hasName,
-          label: hasName ? `Player Name: ${state.name.trim()}` : "Missing Player Full Name (enter at top)"
-        },
-        {
-          ok: stats.bowlWinnersCount === 36,
-          label: `36 Bowl Game Winners (${stats.bowlWinnersCount}/36 picked)`
-        },
-        {
-          ok: stats.bowlPointsCount === 36 && !stats.duplicatePoints && stats.bowlPointsSum === 666,
-          label: `Confidence Points 1–36 Assigned (${stats.bowlPointsSum}/666 pts)`
-        },
-        {
-          ok: stats.cfpCount === 11,
-          label: `12-Team CFP Bracket Complete (${stats.cfpCount}/11 picks • ${stats.cfpPointsSum}/44 pts)`
-        }
-      ];
-
-      const allReady = items.every(i => i.ok);
-      const badge = document.getElementById("readiness-badge");
-      if (allReady) {
-        badge.textContent = "100% Ready";
-        badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
-      } else {
-        badge.textContent = "Action Needed";
-        badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
-      }
-
-      document.getElementById("validation-checklist").innerHTML = items.map(item => `
-        <div class="flex items-center justify-between p-2.5 rounded-xl border ${item.ok ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950' : 'bg-rose-50/70 border-rose-200 text-rose-950'}">
-          <span class="font-semibold">${item.ok ? '✅' : '⚠️'} ${item.label}</span>
+            <option value="">Locked (${c.pts} pts)</option>
+            ${c.options.map(opt => `<option value="${opt}">${opt}</option>`).join("")}
+          </select>
         </div>
       `).join("");
     }
 
-    // =========================================================
-    // EXPORT, GOOGLE SHEETS SYNC, LOCAL MASTER CSV & 2-PAGE PDF
-    // =========================================================
-    function validateBeforeSubmit() {
-      if (SUBMISSIONS_CLOSED) {
-        showToast("Submissions are now closed for the 2026–2027 pool.", "🔒");
-        return false;
-      }
-      const name = state.name.trim();
+    function updatePickCounter() {
+      let complete = 0;
+      BOWL_GAMES.forEach(g => {
+        const pick = document.getElementById(`bowl-pick-${g.id}`).value;
+        const pts = document.getElementById(`bowl-pts-${g.id}`).value;
+        if (pick && pts) complete++;
+      });
+      document.getElementById("points-progress-pill").textContent = `${complete} / 36 Picks Complete`;
+    }
+
+    function showFormMessage(text, isError = true) {
+      const box = document.getElementById("form-message-box");
+      box.className = isError
+        ? "rounded-2xl p-3.5 border text-xs font-bold bg-rose-50 border-rose-300 text-rose-900"
+        : "rounded-2xl p-3.5 border text-xs font-bold bg-emerald-50 border-emerald-300 text-emerald-900";
+      box.textContent = text;
+      box.classList.remove("hidden");
+    }
+
+    async function handleSubmitPicks() {
+      const name = (document.getElementById("player-name").value || "").trim();
       if (!name) {
-        showToast("Please enter your full name at the top first!", "⚠️");
-        document.getElementById("player-name").focus();
-        return false;
-      }
-      const stats = getCompletionStats();
-      if (!stats.bowlsFullyComplete || !stats.cfpFullyComplete) {
-        showToast(`Complete all 47 picks & points first (${stats.totalPicks}/47 done)`, "⚠️");
-        return false;
-      }
-      return true;
-    }
-
-    function buildEntryPayload(entryData = state, timestampOverride = null) {
-      const submittedAt = timestampOverride || new Date().toLocaleString("en-US", {
-        month: "short", day: "numeric", year: "numeric",
-        hour: "numeric", minute: "2-digit"
-      });
-
-      const bowlPicks = BOWL_GAMES.map(g => ({
-        id: g.id,
-        bowl: g.bowl,
-        matchup: `${g.teamA} vs. ${g.teamB}`,
-        winner: entryData.bowlWinners[g.id] || "",
-        points: Number(entryData.bowlPoints[g.id]) || 0
-      }));
-
-      return {
-        submittedAt,
-        name: (entryData.name || "").trim(),
-        phone: (entryData.phone || "").trim(),
-        payment: entryData.payment || "Venmo (@LahneBurns)",
-        bowlPicks,
-        cfpPicks: { ...entryData.cfpPicks }
-      };
-    }
-
-    // Compact Base64 sync code so any player can text/email their entry if offline
-    function encodeEntrySyncCode(entryData = state) {
-      const compact = {
-        v: 1,
-        n: (entryData.name || "").trim(),
-        ph: (entryData.phone || "").trim(),
-        pm: entryData.payment || "Venmo (@LahneBurns)",
-        w: BOWL_GAMES.map(g => entryData.bowlWinners[g.id] || ""),
-        pt: BOWL_GAMES.map(g => Number(entryData.bowlPoints[g.id]) || 0),
-        c: [
-          entryData.cfpPicks.r1g1 || "", entryData.cfpPicks.r1g2 || "",
-          entryData.cfpPicks.r1g3 || "", entryData.cfpPicks.r1g4 || "",
-          entryData.cfpPicks.qf1 || "", entryData.cfpPicks.qf2 || "",
-          entryData.cfpPicks.qf3 || "", entryData.cfpPicks.qf4 || "",
-          entryData.cfpPicks.sf1 || "", entryData.cfpPicks.sf2 || "",
-          entryData.cfpPicks.champ || ""
-        ]
-      };
-      const jsonStr = JSON.stringify(compact);
-      const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
-      return `BBP26:${b64}`;
-    }
-
-    function decodeEntrySyncCode(rawText) {
-      const match = String(rawText || "").match(/BBP26:([A-Za-z0-9+/=]+)/);
-      if (!match) return null;
-      const jsonStr = decodeURIComponent(escape(atob(match[1])));
-      const compact = JSON.parse(jsonStr);
-      if (!compact || !compact.n || !Array.isArray(compact.w) || !Array.isArray(compact.pt)) return null;
-
-      const bowlWinners = {};
-      const bowlPoints = {};
-      BOWL_GAMES.forEach((g, idx) => {
-        if (compact.w[idx]) bowlWinners[g.id] = compact.w[idx];
-        if (compact.pt[idx]) bowlPoints[g.id] = Number(compact.pt[idx]);
-      });
-
-      const cfpKeys = ["r1g1", "r1g2", "r1g3", "r1g4", "qf1", "qf2", "qf3", "qf4", "sf1", "sf2", "champ"];
-      const cfpPicks = {};
-      cfpKeys.forEach((k, idx) => {
-        cfpPicks[k] = (compact.c && compact.c[idx]) || "";
-      });
-
-      return {
-        name: compact.n,
-        phone: compact.ph || "",
-        payment: compact.pm || "Venmo (@LahneBurns)",
-        bowlWinners,
-        bowlPoints,
-        cfpPicks
-      };
-    }
-
-    function loadLocalSubmittedEntries() {
-      try {
-        const raw = localStorage.getItem(LOCAL_HISTORY_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function saveLocalSubmittedEntries(list) {
-      try {
-        localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(list));
-      } catch (e) {
-        console.warn("Could not save local submission history:", e);
-      }
-    }
-
-    function normalizeHistoryRecord(rec, index = 0) {
-      if (!rec || typeof rec !== "object") {
-        return {
-          submittedAt: "Saved",
-          status: "Saved",
-          data: {
-            name: `Entry #${index + 1}`,
-            phone: "",
-            payment: "Venmo (@LahneBurns)",
-            bowlWinners: {},
-            bowlPoints: {},
-            cfpPicks: {}
-          }
-        };
-      }
-
-      // If the record stored a BBP26 syncCode string, decode it first as a complete baseline!
-      let decodedFromCode = null;
-      const possibleCodeStr = rec.syncCode || rec.code || (rec.data && rec.data.syncCode) || (rec.payload && rec.payload.syncCode) || "";
-      if (possibleCodeStr) {
-        try {
-          decodedFromCode = decodeEntrySyncCode(possibleCodeStr);
-        } catch (e) {}
-      }
-
-      const raw = (rec.payload && typeof rec.payload === "object")
-        ? { ...rec, ...rec.payload }
-        : (rec.data && typeof rec.data === "object")
-          ? { ...rec, ...rec.data }
-          : (rec.entry && typeof rec.entry === "object")
-            ? { ...rec, ...rec.entry }
-            : rec;
-
-      const bowlWinners = { ...(decodedFromCode ? decodedFromCode.bowlWinners : {}), ...(raw.bowlWinners || {}) };
-      const bowlPoints = { ...(decodedFromCode ? decodedFromCode.bowlPoints : {}), ...(raw.bowlPoints || {}) };
-
-      // Check array or map formats under bowlPicks / bowls / picks / games
-      const candidateBowls = raw.bowlPicks || raw.bowls || raw.picks || raw.games || rec.bowlPicks || rec.bowls;
-      if (Array.isArray(candidateBowls)) {
-        candidateBowls.forEach((bp, idx) => {
-          if (!bp) return;
-          const gid = bp.id != null ? bp.id : (idx + 1);
-          const w = bp.winner || bp.pick || bp.team || bp.selected;
-          const pts = bp.points || bp.pts || bp.confidence;
-          if (w) bowlWinners[gid] = w;
-          if (pts) bowlPoints[gid] = Number(pts);
-        });
-      } else if (candidateBowls && typeof candidateBowls === "object") {
-        Object.entries(candidateBowls).forEach(([k, val]) => {
-          if (typeof val === "string" && val) {
-            bowlWinners[k] = val;
-          } else if (val && typeof val === "object") {
-            const w = val.winner || val.pick || val.team || val.selected;
-            const pts = val.points || val.pts || val.confidence;
-            if (w) bowlWinners[k] = w;
-            if (pts) bowlPoints[k] = Number(pts);
-          }
-        });
-      }
-
-      const nestedCfp = raw.cfpPicks || raw.cfp || raw.playoff || rec.cfpPicks || rec.cfp || rec.playoff || {};
-      const cfpKeyAliases = {
-        r1g1: ["r1g1", "r1_g1", "R1G1", "r1-1", "r1_1", "cfp_r1g1", "cfp_r1_g1", "firstRound1", "round1_1", "g1"],
-        r1g2: ["r1g2", "r1_g2", "R1G2", "r1-2", "r1_2", "cfp_r1g2", "cfp_r1_g2", "firstRound2", "round1_2", "g2"],
-        r1g3: ["r1g3", "r1_g3", "R1G3", "r1-3", "r1_3", "cfp_r1g3", "cfp_r1_g3", "firstRound3", "round1_3", "g3"],
-        r1g4: ["r1g4", "r1_g4", "R1G4", "r1-4", "r1_4", "cfp_r1g4", "cfp_r1_g4", "firstRound4", "round1_4", "g4"],
-        qf1:  ["qf1", "qfg1", "qf_g1", "QFG1", "qf_1", "QF1", "qf-1", "q1", "Q1", "fiesta", "fiestaBowl", "qf_fiesta", "cfp_qf1", "cfp_qfg1", "cfp_qf_1", "quarterfinal1", "quarterfinals1"],
-        qf2:  ["qf2", "qfg2", "qf_g2", "QFG2", "qf_2", "QF2", "qf-2", "q2", "Q2", "sugar", "sugarBowl", "qf_sugar", "cfp_qf2", "cfp_qfg2", "cfp_qf_2", "quarterfinal2", "quarterfinals2"],
-        qf3:  ["qf3", "qfg3", "qf_g3", "QFG3", "qf_3", "QF3", "qf-3", "q3", "Q3", "rose", "roseBowl", "qf_rose", "cfp_qf3", "cfp_qfg3", "cfp_qf_3", "quarterfinal3", "quarterfinals3"],
-        qf4:  ["qf4", "qfg4", "qf_g4", "QFG4", "qf_4", "QF4", "qf-4", "q4", "Q4", "orange", "orangeBowl", "qf_orange", "cfp_qf4", "cfp_qfg4", "cfp_qf_4", "quarterfinal4", "quarterfinals4"],
-        sf1:  ["sf1", "sfg1", "sf_g1", "SFG1", "sf_1", "SF1", "sf-1", "s1", "S1", "peach", "peachBowl", "sf_peach", "cfp_sf1", "cfp_sfg1", "cfp_sf_1", "semifinal1", "semifinals1"],
-        sf2:  ["sf2", "sfg2", "sf_g2", "SFG2", "sf_2", "SF2", "sf-2", "s2", "S2", "cotton", "cottonBowl", "sf_cotton", "cfp_sf2", "cfp_sfg2", "cfp_sf_2", "semifinal2", "semifinals2"],
-        champ:["champ", "champion", "CHAMP", "CHAMPION", "cfp_champ", "cfp_champion", "nationalChampion", "championship", "final"]
-      };
-
-      const cfpKeys = Object.keys(cfpKeyAliases);
-      const cfpPicks = { ...(decodedFromCode ? decodedFromCode.cfpPicks : {}) };
-
-      if (Array.isArray(nestedCfp)) {
-        cfpKeys.forEach((k, idx) => {
-          const item = nestedCfp[idx];
-          if (typeof item === "string" && item) cfpPicks[k] = item;
-          else if (item && typeof item === "object") {
-            cfpPicks[k] = item.winner || item.pick || item.team || cfpPicks[k] || "";
-          }
-        });
-      } else {
-        cfpKeys.forEach(k => {
-          for (const alias of cfpKeyAliases[k]) {
-            const val = nestedCfp[alias] || raw[alias] || rec[alias];
-            if (val) {
-              cfpPicks[k] = val;
-              break;
-            }
-          }
-        });
-
-        // Also support nested sub-objects/arrays like nestedCfp.qf = [...] or nestedCfp.sf = [...]
-        const qfSub = nestedCfp.qf || nestedCfp.quarterfinals || raw.qf || raw.quarterfinals;
-        if (Array.isArray(qfSub)) {
-          ["qf1", "qf2", "qf3", "qf4"].forEach((k, i) => { if (!cfpPicks[k] && qfSub[i]) cfpPicks[k] = qfSub[i]; });
-        } else if (qfSub && typeof qfSub === "object") {
-          ["qf1", "qf2", "qf3", "qf4"].forEach((k, i) => {
-            const v = qfSub[k] || qfSub[`g${i + 1}`] || qfSub[i + 1] || qfSub[i];
-            if (!cfpPicks[k] && v) cfpPicks[k] = v;
-          });
-        }
-
-        const sfSub = nestedCfp.sf || nestedCfp.semifinals || raw.sf || raw.semifinals;
-        if (Array.isArray(sfSub)) {
-          ["sf1", "sf2"].forEach((k, i) => { if (!cfpPicks[k] && sfSub[i]) cfpPicks[k] = sfSub[i]; });
-        } else if (sfSub && typeof sfSub === "object") {
-          ["sf1", "sf2"].forEach((k, i) => {
-            const v = sfSub[k] || sfSub[`g${i + 1}`] || sfSub[i + 1] || sfSub[i];
-            if (!cfpPicks[k] && v) cfpPicks[k] = v;
-          });
-        }
-
-        // Fallback: scan all string keys across nestedCfp / raw / rec for any remaining QF/SF values
-        const combinedObj = { ...rec, ...raw, ...(typeof nestedCfp === "object" ? nestedCfp : {}) };
-        Object.entries(combinedObj).forEach(([key, val]) => {
-          if (typeof val !== "string" || !val.trim()) return;
-          const lk = key.toLowerCase();
-          if (!cfpPicks.qf1 && (lk.includes("qf") || lk.includes("quarter") || lk.includes("fiesta")) && (lk.includes("1") || lk.includes("fiesta"))) cfpPicks.qf1 = val;
-          if (!cfpPicks.qf2 && (lk.includes("qf") || lk.includes("quarter") || lk.includes("sugar")) && (lk.includes("2") || lk.includes("sugar"))) cfpPicks.qf2 = val;
-          if (!cfpPicks.qf3 && (lk.includes("qf") || lk.includes("quarter") || lk.includes("rose")) && (lk.includes("3") || lk.includes("rose"))) cfpPicks.qf3 = val;
-          if (!cfpPicks.qf4 && (lk.includes("qf") || lk.includes("quarter") || lk.includes("orange")) && (lk.includes("4") || lk.includes("orange"))) cfpPicks.qf4 = val;
-          if (!cfpPicks.sf1 && (lk.includes("sf") || lk.includes("semi") || lk.includes("peach")) && (lk.includes("1") || lk.includes("peach"))) cfpPicks.sf1 = val;
-          if (!cfpPicks.sf2 && (lk.includes("sf") || lk.includes("semi") || lk.includes("cotton")) && (lk.includes("2") || lk.includes("cotton"))) cfpPicks.sf2 = val;
-        });
-      }
-
-      const name = String(
-        raw.name || raw.playerName || rec.name || rec.playerName || (decodedFromCode && decodedFromCode.name) || `Entry #${index + 1}`
-      ).trim();
-
-      return {
-        id: rec.id || `entry_${index}`,
-        submittedAt: rec.submittedAt || raw.submittedAt || rec.timestamp || "Saved",
-        status: rec.status || "Saved on Device",
-        data: {
-          name,
-          phone: String(raw.phone || raw.contact || rec.phone || (decodedFromCode && decodedFromCode.phone) || "").trim(),
-          payment: raw.payment || rec.payment || (decodedFromCode && decodedFromCode.payment) || "Venmo (@LahneBurns)",
-          bowlWinners,
-          bowlPoints,
-          cfpPicks
-        }
-      };
-    }
-
-    function saveEntryToLocalHistory(entryData, statusLabel = "Submitted") {
-      const history = loadLocalSubmittedEntries();
-      const timestamp = new Date().toLocaleString("en-US", {
-        month: "short", day: "numeric", year: "numeric",
-        hour: "numeric", minute: "2-digit"
-      });
-      const record = {
-        id: "entry_" + Date.now(),
-        submittedAt: timestamp,
-        status: statusLabel,
-        data: JSON.parse(JSON.stringify(entryData))
-      };
-
-      // Update existing entry with the exact same player name or prepend new entry
-      const existingIdx = history.findIndex(
-        item => (item.data.name || "").trim().toLowerCase() === (entryData.name || "").trim().toLowerCase()
-      );
-      if (existingIdx >= 0) {
-        history[existingIdx] = record;
-      } else {
-        history.unshift(record);
-      }
-
-      saveLocalSubmittedEntries(history);
-      renderSubmittedHistory();
-      return record;
-    }
-
-    async function submitEntryOnline() {
-      if (!validateBeforeSubmit()) return;
-
-      const btn = document.getElementById("submit-online-btn");
-      const label = document.getElementById("submit-online-btn-label");
-      const badge = document.getElementById("submit-online-btn-badge");
-      const icon = document.getElementById("submit-online-btn-icon");
-
-      btn.disabled = true;
-      btn.classList.add("opacity-75", "cursor-wait");
-      icon.textContent = "⏳";
-      label.textContent = "Submitting Picks...";
-      badge.textContent = "Sending";
-
-      const payload = buildEntryPayload(state);
-
-      // Save to local device history immediately so entry is never lost
-      const savedRecord = saveEntryToLocalHistory(state, "Submitted to Google Sheet");
-
-      if (GOOGLE_SHEETS_WEBHOOK_URL) {
-        try {
-          await fetch(GOOGLE_SHEETS_WEBHOOK_URL, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(payload)
-          });
-          showToast(`Official entry submitted for ${payload.name}!`, "🎉");
-        } catch (err) {
-          console.error("Google Sheets webhook error:", err);
-          savedRecord.status = "Saved Locally (Offline Backup)";
-          const h = loadLocalSubmittedEntries();
-          if (h.length > 0) { h[0] = savedRecord; saveLocalSubmittedEntries(h); }
-          renderSubmittedHistory();
-          showToast("Saved on device! Use Copy Summary or CSV if offline.", "⚠️");
-        }
-      } else {
-        savedRecord.status = "Saved Locally (Ready for Master CSV)";
-        const h = loadLocalSubmittedEntries();
-        if (h.length > 0) { h[0] = savedRecord; saveLocalSubmittedEntries(h); }
-        renderSubmittedHistory();
-        showToast(`Entry locked & saved for ${payload.name}!`, "✅");
-      }
-
-      btn.disabled = false;
-      btn.classList.remove("opacity-75", "cursor-wait");
-      icon.textContent = "✅";
-      label.textContent = "Re-Submit / Update Entry";
-      badge.textContent = "Submitted";
-
-      updateSubmissionReceiptUI();
-    }
-
-    function updateSubmissionReceiptUI() {
-      const banner = document.getElementById("submission-receipt-banner");
-      if (!banner) return;
-      const history = loadLocalSubmittedEntries();
-      if (history.length === 0) {
-        banner.classList.add("hidden");
-        return;
-      }
-      const latest = normalizeHistoryRecord(history[0], 0);
-      banner.className = "rounded-xl p-3 border border-emerald-300 bg-emerald-50 text-emerald-950 text-xs space-y-1";
-      banner.innerHTML = `
-        <div class="font-extrabold flex items-center justify-between">
-          <span>✅ Latest Entry Recorded: ${escapeHtml(latest.data.name)}</span>
-          <span class="text-[11px] font-bold text-emerald-700">${escapeHtml(latest.submittedAt)}</span>
-        </div>
-        <p class="text-[11px] text-emerald-800">
-          Status: <strong>${escapeHtml(latest.status)}</strong> • Champion Pick: <strong>${escapeHtml(latest.data.cfpPicks.champ || "—")}</strong>
-        </p>
-      `;
-    }
-
-    function renderSubmittedHistory() {
-      const listEl = document.getElementById("submitted-entries-list");
-      const countEl = document.getElementById("submitted-entries-count");
-      if (!listEl || !countEl) return;
-
-      const history = loadLocalSubmittedEntries();
-      countEl.textContent = history.length;
-
-      if (history.length === 0) {
-        listEl.innerHTML = `
-          <div class="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">
-            No submitted entries saved on this device yet.
-          </div>
-        `;
+        showFormMessage("Please enter your Player Name at the top before submitting.", true);
         return;
       }
 
-      listEl.innerHTML = history.map((rawRec, index) => {
-        const rec = normalizeHistoryRecord(rawRec, index);
-        const d = rec.data;
-        const playerName = d.name;
-        const champPick = d.cfpPicks.champ || "—";
-        const submittedAt = rec.submittedAt;
-        const payment = d.payment;
-        return `
-          <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3 flex flex-wrap items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(playerName)}</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                  🏆 ${escapeHtml(champPick)}
-                </span>
-              </div>
-              <p class="text-[11px] text-slate-500 mt-0.5">
-                ${escapeHtml(submittedAt)} • ${escapeHtml(payment)}
-              </p>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onclick="openViewEntryModal(${index})"
-                class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300"
-              >
-                View
-              </button>
-              <button
-                type="button"
-                onclick="printSavedHistoryEntry(${index})"
-                class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white"
-              >
-                PDF
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function printSavedHistoryEntry(index) {
-      const history = loadLocalSubmittedEntries();
-      const rawRec = history[index];
-      if (!rawRec) return;
-      const rec = normalizeHistoryRecord(rawRec, index);
-      printTwoPagePickSheet(rec.data, rec.submittedAt);
-    }
-
-    function openViewEntryModal(index) {
-      const history = loadLocalSubmittedEntries();
-      const rawRec = history[index];
-      if (!rawRec) return;
-      const rec = normalizeHistoryRecord(rawRec, index);
-      const d = rec.data;
-      const cfp = d.cfpPicks;
-      const submittedAt = rec.submittedAt;
-
-      document.getElementById("view-entry-title").textContent = `${d.name} — Official Entry`;
-      document.getElementById("view-entry-meta").textContent = `Submitted: ${submittedAt} • Payment: ${d.payment}${d.phone ? ` • Contact: ${d.phone}` : ""}`;
-
-      const cfpRows = [
-        ["1st Round G1 (#12 Boise St vs #5 Texas)", cfp.r1g1, "2 pts"],
-        ["1st Round G2 (#9 Indiana vs #8 BYU)", cfp.r1g2, "2 pts"],
-        ["1st Round G3 (#11 Iowa vs #6 Tennessee)", cfp.r1g3, "2 pts"],
-        ["1st Round G4 (#10 Texas Tech vs #7 Miami)", cfp.r1g4, "2 pts"],
-        ["Quarterfinal 1 (Fiesta Bowl vs #4 Wake Forest)", cfp.qf1, "4 pts"],
-        ["Quarterfinal 2 (Sugar Bowl vs #1 Georgia)", cfp.qf2, "4 pts"],
-        ["Quarterfinal 3 (Rose Bowl vs #3 Notre Dame)", cfp.qf3, "4 pts"],
-        ["Quarterfinal 4 (Orange Bowl vs #2 Utah)", cfp.qf4, "4 pts"],
-        ["Semifinal 1 (Peach Bowl)", cfp.sf1, "6 pts"],
-        ["Semifinal 2 (Cotton Bowl)", cfp.sf2, "6 pts"],
-        ["National Champion", cfp.champ, "8 pts"]
-      ];
-
-      const bowlRowsHtml = BOWL_GAMES.map(g => `
-        <tr class="border-b border-slate-100">
-          <td class="py-1 px-2 text-slate-500 font-semibold">#${g.id}</td>
-          <td class="py-1 px-2 font-semibold text-slate-800">${escapeHtml(g.bowl)}</td>
-          <td class="py-1 px-2 font-bold text-slate-900">${escapeHtml(d.bowlWinners[g.id] || "—")}</td>
-          <td class="py-1 px-2 text-right font-extrabold text-emerald-700">${d.bowlPoints[g.id] || 0}</td>
-        </tr>
-      `).join("");
-
-      const cfpRowsHtml = cfpRows.map(r => `
-        <tr class="border-b border-slate-100">
-          <td class="py-1 px-2 font-semibold text-slate-800">${escapeHtml(r[0])}</td>
-          <td class="py-1 px-2 font-bold text-slate-900">${escapeHtml(r[1] || "—")}</td>
-          <td class="py-1 px-2 text-right font-extrabold text-amber-700">${r[2]}</td>
-        </tr>
-      `).join("");
-
-      document.getElementById("view-entry-body").innerHTML = `
-        <div class="rounded-xl border border-amber-200 overflow-hidden">
-          <div class="bg-amber-50 px-3 py-1.5 font-extrabold text-amber-950">College Football Playoff Bracket (44 Pts Max)</div>
-          <table class="w-full text-left border-collapse">
-            <tbody>${cfpRowsHtml}</tbody>
-          </table>
-        </div>
-        <div class="rounded-xl border border-slate-200 overflow-hidden">
-          <div class="bg-slate-100 px-3 py-1.5 font-extrabold text-slate-900">36 Bowl Confidence Picks (666 Pts Max)</div>
-          <table class="w-full text-left border-collapse">
-            <tbody>${bowlRowsHtml}</tbody>
-          </table>
-        </div>
-      `;
-
-      document.getElementById("view-entry-load-btn").onclick = () => {
-        state = JSON.parse(JSON.stringify(d));
-        saveState();
-        document.getElementById("player-name").value = state.name;
-        document.getElementById("player-phone").value = state.phone;
-        updatePaymentButtons();
-        renderBowlCards();
-        renderCFPBracket();
-        updateTrackerAndBadges();
-        renderValidationChecklist();
-        closeViewEntryModal();
-        showToast(`Loaded ${d.name}'s picks into editor!`, "✏️");
-      };
-
-      document.getElementById("view-entry-copy-code-btn").onclick = () => {
-        const syncCode = encodeEntrySyncCode(d);
-        const ta = document.createElement("textarea");
-        ta.value = syncCode;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand("copy");
-          showToast(`Copied sync code for ${d.name}!`, "📋");
-        } catch (err) {
-          showToast("Could not copy automatically.", "⚠️");
-        }
-        document.body.removeChild(ta);
-      };
-
-      document.getElementById("view-entry-pdf-btn").onclick = () => {
-        closeViewEntryModal();
-        printTwoPagePickSheet(d, submittedAt);
-      };
-
-      document.getElementById("view-entry-modal").classList.remove("hidden");
-    }
-
-    function closeViewEntryModal(event) {
-      if (event && event.target !== event.currentTarget) return;
-      document.getElementById("view-entry-modal").classList.add("hidden");
-    }
-
-    function openImportCodeModal() {
-      document.getElementById("import-code-input").value = "";
-      document.getElementById("import-code-modal").classList.remove("hidden");
-    }
-
-    function closeImportCodeModal(event) {
-      if (event && event.target !== event.currentTarget) return;
-      document.getElementById("import-code-modal").classList.add("hidden");
-    }
-
-    function closeWelcomeOverlay(event) {
-      if (event && event.target !== event.currentTarget) return;
-      const modal = document.getElementById("welcome-overlay-modal");
-      if (modal) modal.classList.add("hidden");
-    }
-
-    function viewSavedPicksFromOverlay() {
-      closeWelcomeOverlay();
-      switchTab("submit");
-      setTimeout(() => {
-        const listEl = document.getElementById("submitted-entries-list");
-        if (listEl) listEl.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 120);
-    }
-
-    async function processImportedPlayerCode() {
-      const raw = document.getElementById("import-code-input").value;
-      try {
-        const decoded = decodeEntrySyncCode(raw);
-        if (!decoded) {
-          showToast("No valid BBP26 sync code found in pasted text.", "⚠️");
+      const usedPts = new Set();
+      const bowlPayload = {};
+      for (const g of BOWL_GAMES) {
+        const pick = document.getElementById(`bowl-pick-${g.id}`).value;
+        const pts = document.getElementById(`bowl-pts-${g.id}`).value;
+        if (!pick || !pts) {
+          showFormMessage(`Please select both a winner and confidence points for #${g.id} ${g.bowl}.`, true);
           return;
         }
-
-        // Save locally to Master CSV list
-        const savedRecord = saveEntryToLocalHistory(decoded, "Imported & Synced to Google Sheet");
-        closeImportCodeModal();
-
-        // Also push to Google Sheets webhook if configured
-        if (GOOGLE_SHEETS_WEBHOOK_URL) {
-          try {
-            const payload = buildEntryPayload(decoded, savedRecord.submittedAt);
-            await fetch(GOOGLE_SHEETS_WEBHOOK_URL, {
-              method: "POST",
-              mode: "no-cors",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify(payload)
-            });
-            showToast(`Added ${decoded.name} & synced to Google Sheet!`, "✅");
-          } catch (syncErr) {
-            console.error("Google Sheets import sync error:", syncErr);
-            savedRecord.status = "Imported Locally (Offline)";
-            const h = loadLocalSubmittedEntries();
-            const idx = h.findIndex(r => r.id === savedRecord.id);
-            if (idx >= 0) { h[idx] = savedRecord; saveLocalSubmittedEntries(h); }
-            renderSubmittedHistory();
-            showToast(`Added ${decoded.name} locally (offline — download Master CSV).`, "⚠️");
-          }
-        } else {
-          showToast(`Added ${decoded.name} to Master CSV list!`, "✅");
+        if (usedPts.has(pts)) {
+          showFormMessage(`Confidence point value ${pts} was used more than once. Each number 1–36 can only be used once.`, true);
+          return;
         }
-      } catch (e) {
-        showToast("Invalid or corrupted sync code.", "⚠️");
+        usedPts.add(pts);
+        bowlPayload[`#${g.id} ${g.bowl}`] = pick;
+        bowlPayload[`#${g.id} Pts`] = Number(pts);
       }
-    }
 
-    function buildFormattedSummaryText() {
-      const p = state.cfpPicks;
-      const lines = [];
-      lines.push("🏈 2026–2027 BURNS BOWL PICKS 🏈");
-      lines.push(`Player: ${state.name.trim()}`);
-      if (state.phone.trim()) lines.push(`Contact: ${state.phone.trim()}`);
-      lines.push(`Payment Method: ${state.payment} ($10)`);
-      lines.push("Max Possible: 710 Pts (666 Bowl + 44 CFP)");
-      lines.push("----------------------------------------");
-      lines.push("🏆 COLLEGE FOOTBALL PLAYOFF (44 PTS)");
-      lines.push(`• 1st Rd G1 (#12 Boise St vs #5 Texas): ${p.r1g1} (2 pts)`);
-      lines.push(`• 1st Rd G2 (#9 Indiana vs #8 BYU): ${p.r1g2} (2 pts)`);
-      lines.push(`• 1st Rd G3 (#11 Iowa vs #6 Tennessee): ${p.r1g3} (2 pts)`);
-      lines.push(`• 1st Rd G4 (#10 Texas Tech vs #7 Miami): ${p.r1g4} (2 pts)`);
-      lines.push(`• Quarterfinal 1 (Fiesta Bowl): ${p.qf1} (4 pts)`);
-      lines.push(`• Quarterfinal 2 (Sugar Bowl): ${p.qf2} (4 pts)`);
-      lines.push(`• Quarterfinal 3 (Rose Bowl): ${p.qf3} (4 pts)`);
-      lines.push(`• Quarterfinal 4 (Orange Bowl): ${p.qf4} (4 pts)`);
-      lines.push(`• Semifinal 1 (Peach Bowl): ${p.sf1} (6 pts)`);
-      lines.push(`• Semifinal 2 (Cotton Bowl): ${p.sf2} (6 pts)`);
-      lines.push(`• NATIONAL CHAMPION: ${p.champ} (8 pts)`);
-      lines.push("----------------------------------------");
-      lines.push("🎯 36 BOWL CONFIDENCE PICKS (1–36 PTS)");
+      const cfpPayload = {};
+      for (const c of CFP_GAMES) {
+        const pick = document.getElementById(`cfp-pick-${c.key}`).value;
+        if (!pick) {
+          showFormMessage(`Please select a winner for ${c.label}.`, true);
+          return;
+        }
+        cfpPayload[c.key] = pick;
+      }
 
-      BOWL_GAMES.forEach(g => {
-        const w = state.bowlWinners[g.id] || "—";
-        const pts = state.bowlPoints[g.id] || 0;
-        lines.push(`#${g.id} ${g.bowl}: ${w} (${pts} pts)`);
-      });
-
-      lines.push("----------------------------------------");
-      lines.push("Master Sync Code:");
-      lines.push(encodeEntrySyncCode(state));
-
-      return lines.join("\n");
-    }
-
-    function copySummaryToClipboard() {
-      if (!validateBeforeSubmit()) return;
-      const text = buildFormattedSummaryText();
-
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
+      const btn = document.getElementById("submit-picks-btn");
+      btn.disabled = true;
+      btn.textContent = "Submitting Picks...";
 
       try {
-        document.execCommand("copy");
-        showToast("Official picks & sync code copied! Paste into text/email.", "📋");
+        await fetch(APPS_SCRIPT_POST_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            playerName: name,
+            contact: (document.getElementById("player-contact").value || "").trim(),
+            bowls: bowlPayload,
+            cfp: cfpPayload
+          })
+        });
+
+        document.getElementById("form-message-box").classList.add("hidden");
+        document.getElementById("submitted-player-subtitle").textContent = `Entry recorded for ${name}`;
+        document.getElementById("submission-success-modal").classList.remove("hidden");
       } catch (err) {
-        showToast("Could not copy automatically. Try Download CSV.", "⚠️");
+        showFormMessage("Network issue while submitting picks. Please try again.", true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>🏈 Submit 2026–2027 Burns Bowl Picks</span>";
       }
-      document.body.removeChild(ta);
     }
 
-    function buildCSVHeaders() {
-      const headers = ["Submitted At", "Player Name", "Phone/Email", "Payment Method", "Max Points"];
-      BOWL_GAMES.forEach(g => {
-        headers.push(`#${g.id} ${g.bowl} Winner`);
-        headers.push(`#${g.id} Pts`);
-      });
-      headers.push(
-        "CFP R1 G1 (2pt)", "CFP R1 G2 (2pt)", "CFP R1 G3 (2pt)", "CFP R1 G4 (2pt)",
-        "CFP QF1 Fiesta (4pt)", "CFP QF2 Sugar (4pt)", "CFP QF3 Rose (4pt)", "CFP QF4 Orange (4pt)",
-        "CFP SF1 Peach (6pt)", "CFP SF2 Cotton (6pt)", "CFP Champion (8pt)"
-      );
-      return headers;
-    }
-
-    function buildCSVRow(entryData, submittedAt) {
-      const row = [
-        csvEscape(submittedAt),
-        csvEscape((entryData.name || "").trim()),
-        csvEscape((entryData.phone || "").trim()),
-        csvEscape(entryData.payment || "Venmo (@LahneBurns)"),
-        "710"
-      ];
-      BOWL_GAMES.forEach(g => {
-        row.push(csvEscape(entryData.bowlWinners[g.id] || ""));
-        row.push(entryData.bowlPoints[g.id] || "");
-      });
-      const p = entryData.cfpPicks || {};
-      row.push(
-        csvEscape(p.r1g1), csvEscape(p.r1g2), csvEscape(p.r1g3), csvEscape(p.r1g4),
-        csvEscape(p.qf1), csvEscape(p.qf2), csvEscape(p.qf3), csvEscape(p.qf4),
-        csvEscape(p.sf1), csvEscape(p.sf2), csvEscape(p.champ)
-      );
-      return row;
-    }
-
-    function triggerCSVDownload(filename, csvContent) {
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    }
-
-    function downloadPlayerCSV() {
-      if (!validateBeforeSubmit()) return;
-      const timestamp = new Date().toLocaleString("en-US");
-      const csvContent = [buildCSVHeaders().join(","), buildCSVRow(state, timestamp).join(",")].join("\n");
-      const safeName = state.name.trim().replace(/[^a-z0-9]/gi, "_") || "Player";
-      triggerCSVDownload(`Burns_Bowl_Picks_2026_${safeName}.csv`, csvContent);
-      showToast("Backup CSV file downloaded!", "⬇️");
-    }
-
-    function downloadMasterSubmissionsCSV() {
-      const history = loadLocalSubmittedEntries();
-      if (history.length === 0) {
-        showToast("No submitted entries on this device yet!", "⚠️");
-        return;
-      }
-      const lines = [buildCSVHeaders().join(",")];
-      // Chronological order (oldest submission first, newest at bottom)
-      [...history].reverse().forEach(rec => {
-        lines.push(buildCSVRow(rec.data, rec.submittedAt).join(","));
-      });
-      triggerCSVDownload(`Burns_Bowl_Picks_2026_MASTER_${history.length}_Entries.csv`, lines.join("\n"));
-      showToast(`Master CSV downloaded (${history.length} player${history.length === 1 ? "" : "s"})!`, "📊");
-    }
-
-    // =========================================================
-    // 2-PAGE PRINT / PDF PICK SHEET GENERATOR
-    // =========================================================
-    function printTwoPagePickSheet(entryOverride = null, timestampOverride = null) {
-      const entry = entryOverride || state;
-      if (!entryOverride && !validateBeforeSubmit()) return;
-
-      const submittedAt = timestampOverride || new Date().toLocaleString("en-US", {
-        month: "short", day: "numeric", year: "numeric",
-        hour: "numeric", minute: "2-digit"
-      });
-      const playerName = (entry.name || "Player").trim();
-      const playerPhone = (entry.phone || "").trim();
-      const payment = entry.payment || "Venmo (@LahneBurns)";
-      const p = entry.cfpPicks || {};
-
-      // Page 1: Games 1–28 (Clean 2-page split so Page 2 holds Games 29–36 + Complete CFP Bracket)
-      const page1Bowls = BOWL_GAMES.slice(0, 28);
-      const page2Bowls = BOWL_GAMES.slice(28);
-
-      const renderPrintBowlRows = (games) => games.map((g, i) => {
-        const winner = entry.bowlWinners[g.id] || "—";
-        const pts = entry.bowlPoints[g.id] || "—";
-        const rowBg = i % 2 === 1 ? "background-color:#f8fafc;" : "background-color:#ffffff;";
-        return `
-          <tr style="${rowBg} border-bottom:1px solid #cbd5e1;">
-            <td style="padding:3.5px 6px; font-weight:700; color:#475569; text-align:center;">#${g.id}</td>
-            <td style="padding:3.5px 6px; color:#334155;">${escapeHtml(g.date)} • ${escapeHtml(g.time)}</td>
-            <td style="padding:3.5px 6px; font-weight:700; color:#0f172a;">${escapeHtml(g.bowl)}</td>
-            <td style="padding:3.5px 6px; color:#475569;">${escapeHtml(g.teamA)} vs. ${escapeHtml(g.teamB)}</td>
-            <td style="padding:3.5px 6px; font-weight:800; color:#0f172a; background:#fefce8;">${escapeHtml(winner)}</td>
-            <td style="padding:3.5px 6px; font-weight:900; color:#065f46; text-align:center; background:#ecfdf5;">${pts}</td>
-          </tr>
-        `;
-      }).join("");
-
-      const cfpPrintRows = [
-        { round: "1st Round G1 (Dec 19)", matchup: "#12 Boise State vs. #5 Texas", pick: p.r1g1, pts: "2" },
-        { round: "1st Round G2 (Dec 19)", matchup: "#9 Indiana vs. #8 BYU", pick: p.r1g2, pts: "2" },
-        { round: "1st Round G3 (Dec 20)", matchup: "#11 Iowa vs. #6 Tennessee", pick: p.r1g3, pts: "2" },
-        { round: "1st Round G4 (Dec 20)", matchup: "#10 Texas Tech vs. #7 Miami (FL)", pick: p.r1g4, pts: "2" },
-        { round: "Quarterfinal 1 • Fiesta Bowl", matchup: `${p.r1g1 || "R1 G1 Winner"} vs. #4 Wake Forest`, pick: p.qf1, pts: "4" },
-        { round: "Quarterfinal 2 • Sugar Bowl", matchup: `${p.r1g2 || "R1 G2 Winner"} vs. #1 Georgia`, pick: p.qf2, pts: "4" },
-        { round: "Quarterfinal 3 • Rose Bowl", matchup: `${p.r1g3 || "R1 G3 Winner"} vs. #3 Notre Dame`, pick: p.qf3, pts: "4" },
-        { round: "Quarterfinal 4 • Orange Bowl", matchup: `${p.r1g4 || "R1 G4 Winner"} vs. #2 Utah`, pick: p.qf4, pts: "4" },
-        { round: "Semifinal 1 • Peach Bowl", matchup: `${p.qf1 || "QF1"} vs. ${p.qf2 || "QF2"}`, pick: p.sf1, pts: "6" },
-        { round: "Semifinal 2 • Cotton Bowl", matchup: `${p.qf3 || "QF3"} vs. ${p.qf4 || "QF4"}`, pick: p.sf2, pts: "6" },
-        { round: "🏆 National Championship (Jan 18)", matchup: `${p.sf1 || "SF1"} vs. ${p.sf2 || "SF2"}`, pick: p.champ, pts: "8", highlight: true }
-      ].map((r, i) => `
-        <tr style="${r.highlight ? 'background:#fef3c7; font-weight:800;' : (i % 2 === 1 ? 'background:#f8fafc;' : 'background:#ffffff;')} border-bottom:1px solid #cbd5e1;">
-          <td style="padding:4px 6px; font-weight:700; color:#0f172a;">${escapeHtml(r.round)}</td>
-          <td style="padding:4px 6px; color:#475569;">${escapeHtml(r.matchup)}</td>
-          <td style="padding:4px 6px; font-weight:800; color:#0f172a;">${escapeHtml(r.pick || "—")}</td>
-          <td style="padding:4px 6px; font-weight:900; color:#92400e; text-align:center;">${r.pts} pts</td>
-        </tr>
-      `).join("");
-
-      const container = document.getElementById("print-sheet-container");
-      container.innerHTML = `
-        <!-- ==================== PAGE 1 OF 2 ==================== -->
-        <div class="print-page print-page-break" style="font-family:Inter, sans-serif; font-size:10px; color:#0f172a;">
-          <div style="display:flex; justify-content:space-between; align-items:center; background:#0f172a; color:#ffffff; padding:8px 12px; border-radius:8px; margin-bottom:8px;">
-            <div>
-              <div style="font-size:14px; font-weight:900; letter-spacing:-0.01em;">🏈 2026–2027 BURNS BOWL PICKS — OFFICIAL ENTRY SHEET</div>
-              <div style="font-size:9.5px; color:#cbd5e1; margin-top:2px;">
-                Player: <strong style="color:#fbbf24;">${escapeHtml(playerName)}</strong>
-                ${playerPhone ? ` • Contact: <strong>${escapeHtml(playerPhone)}</strong>` : ""}
-                • Payment: <strong>${escapeHtml(payment)} ($10)</strong>
-              </div>
-            </div>
-            <div style="text-align:right; font-size:9px; color:#cbd5e1;">
-              <div style="font-weight:800; color:#ffffff; font-size:10.5px;">Page 1 of 2</div>
-              <div>${escapeHtml(submittedAt)}</div>
-            </div>
-          </div>
-
-          <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:#334155; margin-bottom:4px;">
-            Bowl Confidence Picks (Games #1 – #28 of 36)
-          </div>
-
-          <table style="width:100%; border-collapse:collapse; border:1px solid #94a3b8; font-size:9.5px;">
-            <thead>
-              <tr style="background:#1e293b; color:#ffffff; text-align:left;">
-                <th style="padding:4.5px 6px; width:34px; text-align:center;">#</th>
-                <th style="padding:4.5px 6px; width:105px;">Date / Time (CT)</th>
-                <th style="padding:4.5px 6px; width:165px;">Bowl Game</th>
-                <th style="padding:4.5px 6px;">Matchup</th>
-                <th style="padding:4.5px 6px; width:135px; background:#b45309;">Picked Winner</th>
-                <th style="padding:4.5px 6px; width:44px; text-align:center; background:#065f46;">Pts</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${renderPrintBowlRows(page1Bowls)}
-            </tbody>
-          </table>
-
-          <div style="margin-top:6px; display:flex; justify-content:space-between; font-size:8.5px; color:#64748b;">
-            <span>Confidence Points 1–36 used once each (666 Bowl Pts + 44 CFP Pts = 710 Max)</span>
-            <span>Continued on Page 2 →</span>
-          </div>
-        </div>
-
-        <!-- ==================== PAGE 2 OF 2 ==================== -->
-        <div class="print-page" style="font-family:Inter, sans-serif; font-size:10px; color:#0f172a;">
-          <div style="display:flex; justify-content:space-between; align-items:center; background:#0f172a; color:#ffffff; padding:7px 12px; border-radius:8px; margin-bottom:8px;">
-            <div>
-              <div style="font-size:13px; font-weight:900;">🏈 2026–2027 BURNS BOWL PICKS — ${escapeHtml(playerName).toUpperCase()}</div>
-              <div style="font-size:9px; color:#cbd5e1;">Games #29–#36 & College Football Playoff Bracket</div>
-            </div>
-            <div style="text-align:right; font-size:9px; color:#cbd5e1;">
-              <div style="font-weight:800; color:#ffffff; font-size:10.5px;">Page 2 of 2</div>
-              <div>Max Score: 710 Pts</div>
-            </div>
-          </div>
-
-          <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:#334155; margin-bottom:4px;">
-            Bowl Confidence Picks (Games #29 – #36 of 36)
-          </div>
-
-          <table style="width:100%; border-collapse:collapse; border:1px solid #94a3b8; font-size:9.5px; margin-bottom:12px;">
-            <thead>
-              <tr style="background:#1e293b; color:#ffffff; text-align:left;">
-                <th style="padding:4.5px 6px; width:34px; text-align:center;">#</th>
-                <th style="padding:4.5px 6px; width:105px;">Date / Time (CT)</th>
-                <th style="padding:4.5px 6px; width:165px;">Bowl Game</th>
-                <th style="padding:4.5px 6px;">Matchup</th>
-                <th style="padding:4.5px 6px; width:135px; background:#b45309;">Picked Winner</th>
-                <th style="padding:4.5px 6px; width:44px; text-align:center; background:#065f46;">Pts</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${renderPrintBowlRows(page2Bowls)}
-            </tbody>
-          </table>
-
-          <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:#92400e; margin-bottom:4px;">
-            🏆 12-Team College Football Playoff Bracket (44 Points Max)
-          </div>
-
-          <table style="width:100%; border-collapse:collapse; border:1px solid #94a3b8; font-size:9.5px; margin-bottom:10px;">
-            <thead>
-              <tr style="background:#78350f; color:#ffffff; text-align:left;">
-                <th style="padding:5px 6px; width:185px;">Playoff Round / Bowl</th>
-                <th style="padding:5px 6px;">Matchup</th>
-                <th style="padding:5px 6px; width:155px;">Picked Winner</th>
-                <th style="padding:5px 6px; width:52px; text-align:center;">Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${cfpPrintRows}
-            </tbody>
-          </table>
-
-          <div style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px; padding:7px 10px; font-size:8.5px; color:#334155; display:flex; justify-content:space-between; align-items:center;">
-            <div>
-              <strong>Payouts:</strong> 1st (50%) • 2nd (22%) • 3rd (13%) • 4th (8%) • 5th (5%) • 6th (2%)
-            </div>
-            <div>
-              <strong>Tiebreaker:</strong> Highest CFP Points → National Champion Pick
-            </div>
-          </div>
-        </div>
-      `;
-
-      setTimeout(() => {
-        window.print();
-      }, 80);
-    }
-
-    // =========================================================
-    // RESET & UTILITIES
-    // =========================================================
-    function openResetModal() {
-      document.getElementById("reset-modal").classList.remove("hidden");
-    }
-
-    function closeResetModal(event) {
-      if (event && event.target !== event.currentTarget) return;
-      document.getElementById("reset-modal").classList.add("hidden");
-    }
-
-    function confirmResetAll() {
-      state = {
-        name: "",
-        phone: "",
-        payment: "Venmo (@LahneBurns)",
-        bowlWinners: {},
-        bowlPoints: {},
-        cfpPicks: {
-          r1g1: "", r1g2: "", r1g3: "", r1g4: "",
-          qf1: "", qf2: "", qf3: "", qf4: "",
-          sf1: "", sf2: "",
-          champ: ""
-        }
-      };
-      saveState();
-      document.getElementById("player-name").value = "";
-      document.getElementById("player-phone").value = "";
-      updatePaymentButtons();
-      closeResetModal();
-      renderBowlCards();
-      renderCFPBracket();
-      updateTrackerAndBadges();
-      renderValidationChecklist();
-      showToast("All picks cleared.", "🗑️");
-    }
-
-    let toastTimeout = null;
-    function showToast(message, icon = "✅") {
-      const banner = document.getElementById("toast-banner");
-      document.getElementById("toast-text").textContent = message;
-      document.getElementById("toast-icon").textContent = icon;
-      banner.classList.remove("hidden");
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        banner.classList.add("hidden");
-      }, 2800);
-    }
-
-    function escapeQuotes(str) {
-      return String(str).replace(/'/g, "\\'");
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function csvEscape(val) {
-      const s = String(val ?? "");
-      if (s.includes(",") || s.includes('"') || s.includes("\n")) {
-        return `"${s.replace(/"/g, '""')}"`;
-      }
-      return s;
-    }
-
-    function applySubmissionsClosedMode() {
-      if (!SUBMISSIONS_CLOSED) return;
-
-      const banner = document.getElementById("submissions-closed-banner");
-      if (banner) banner.classList.remove("hidden");
-
-      const submitBtn = document.getElementById("submit-online-btn");
-      const submitIcon = document.getElementById("submit-online-btn-icon");
-      const submitLabel = document.getElementById("submit-online-btn-label");
-      const submitBadge = document.getElementById("submit-online-btn-badge");
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.className = "w-full py-4 px-4 rounded-xl bg-slate-300 text-slate-600 font-extrabold text-sm sm:text-base flex items-center justify-between cursor-not-allowed";
-      }
-      if (submitIcon) submitIcon.textContent = "🔒";
-      if (submitLabel) submitLabel.textContent = "Submissions Closed";
-      if (submitBadge) submitBadge.textContent = "Locked";
-
-      const statusPill = document.getElementById("cloud-status-pill");
-      if (statusPill) {
-        statusPill.textContent = "🔒 Closed";
-        statusPill.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800";
-      }
-
-      // Lock pick inputs and selection buttons inside Tabs 1 & 2 while keeping View/PDF/Export unlocked
-      ["player-name", "player-phone"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.disabled = true;
-      });
-      ["pay-venmo-btn", "pay-cash-btn"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.disabled = true;
-      });
-      document.querySelectorAll("#section-bowls button, #section-cfp button").forEach(btn => {
-        if (!btn.textContent.includes("Continue to") && !btn.textContent.includes("Review &")) {
-          btn.disabled = true;
-          btn.classList.add("opacity-75", "cursor-not-allowed");
-        }
-      });
-    }
-
-    // Initialize Application
     window.addEventListener("DOMContentLoaded", () => {
-      loadState();
-      const nameInput = document.getElementById("player-name");
-      if (nameInput) nameInput.value = state.name;
-      const phoneInput = document.getElementById("player-phone");
-      if (phoneInput) phoneInput.value = state.phone;
-      updatePaymentButtons();
-      updateAutoPopupToggleUI();
-      renderBowlCards();
-      renderCFPBracket();
-      updateTrackerAndBadges();
-      renderSubmittedHistory();
-      updateSubmissionReceiptUI();
-      applySubmissionsClosedMode();
+      renderFormGames();
     });
   </script>
 </body>
