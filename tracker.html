@@ -313,70 +313,21 @@
 
     let currentView = "leaderboard";
     let compareFilter = "all";
+    const expandedGameBreakdowns = new Set();
 
     // =========================================================
     // FETCH LIVE DATA FROM GOOGLE SHEETS (CSV PRIMARY + APPS SCRIPT FALLBACK)
     // =========================================================
-    async function fetchLiveSheetData(manual = false) {
-      const icon = document.getElementById("refresh-icon");
-      if (icon) icon.classList.add("animate-spin");
-
-      // Primary: Direct Google Sheets Published CSV (100% iPhone Safari & Wix compatible!)
-      if (PUBLISHED_CSV_URL && PUBLISHED_CSV_URL.startsWith("http")) {
-        try {
-          const csvUrl = `${PUBLISHED_CSV_URL}${PUBLISHED_CSV_URL.includes("?") ? "&" : "?"}t=${Date.now()}`;
-          const res = await fetch(csvUrl, { cache: "no-store" });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const csvText = await res.text();
-          const parsed = parseEveryonesPicksCsv(csvText);
-          if (icon) icon.classList.remove("animate-spin");
-          hideStatusBanner();
-          liveData = parsed;
-          initializeAfterLoad(manual);
-          return;
-        } catch (csvErr) {
-          console.warn("CSV fetch failed, falling back to Apps Script:", csvErr);
-        }
-      }
-
-      const url = `${GOOGLE_SHEETS_API_URL}?t=${Date.now()}`;
-
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 10000);
-        const res = await fetch(url, {
-          method: "GET",
-          mode: "cors",
-          credentials: "omit",
-          redirect: "follow",
-          signal: controller.signal
-        });
-        clearTimeout(timer);
-
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const payload = await res.json();
-
-        if (!payload || payload.error) {
-          throw new Error(payload && payload.error ? payload.error : "Invalid response from Google Sheet.");
-        }
-
-        if (icon) icon.classList.remove("animate-spin");
-        hideStatusBanner();
-        liveData = payload;
-        initializeAfterLoad(manual);
-      } catch (fetchErr) {
-        fetchViaJsonp(manual, icon);
-      }
-    }
-
-    function parseCsvRows(text) {
+    function parseCSV(csvText) {
       const rows = [];
       let row = [];
       let cur = "";
       let inQuotes = false;
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        const next = text[i + 1];
+
+      for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
+        const next = csvText[i + 1];
+
         if (inQuotes) {
           if (ch === '"' && next === '"') {
             cur += '"';
@@ -389,16 +340,16 @@
         } else {
           if (ch === '"') {
             inQuotes = true;
-          } else if (ch === ",") {
+          } else if (ch === ',') {
             row.push(cur);
             cur = "";
-          } else if (ch === "\r" && next === "\n") {
+          } else if (ch === '\r' && next === '\n') {
             row.push(cur);
             rows.push(row);
             row = [];
             cur = "";
             i++;
-          } else if (ch === "\n" || ch === "\r") {
+          } else if (ch === '\n' || ch === '\r') {
             row.push(cur);
             rows.push(row);
             row = [];
@@ -415,23 +366,26 @@
       return rows;
     }
 
-    function parseEveryonesPicksCsv(csvText) {
-      const data = parseCsvRows(csvText);
-      if (data.length < 50) throw new Error("CSV data incomplete.");
+    function buildLiveDataFromGrid(rows) {
+      if (!rows || rows.length < 50) {
+        throw new Error("Published sheet grid has fewer rows than expected.");
+      }
 
-      const row1 = data[0];
-      const row2 = data[1];
+      const row1 = rows[0] || [];
+      const row2 = rows[1] || [];
 
       const playerCols = [];
       for (let c = 4; c < row1.length; c++) {
-        if (String(row2[c] || "").trim() === "Pick (Pts)" && String(row1[c] || "").trim()) {
-          playerCols.push({ colIdx: c, name: String(row1[c]).trim() });
+        const subHeader = String(row2[c] || "").trim();
+        const playerName = String(row1[c] || "").trim();
+        if (subHeader === "Pick (Pts)" && playerName) {
+          playerCols.push({ colIdx: c, name: playerName });
         }
       }
 
       const games = [];
-      for (let r = 2; r <= 48 && r < data.length; r++) {
-        const row = data[r];
+      for (let r = 2; r <= 48 && r < rows.length; r++) {
+        const row = rows[r] || [];
         games.push({
           rowNum: r + 1,
           date: String(row[0] || "").trim(),
@@ -442,22 +396,62 @@
         });
       }
 
+      const cfpFeeders = {
+        38: [],
+        39: [],
+        40: [],
+        41: [],
+        42: [41],
+        43: [38],
+        44: [39],
+        45: [40],
+        46: [38, 39, 43, 44],
+        47: [40, 41, 42, 45],
+        48: [38, 39, 40, 41, 42, 43, 44, 45, 46, 47]
+      };
+
       const players = playerCols.map(pc => {
         const c = pc.colIdx;
         const picks = [];
-        for (let r = 2; r <= 48 && r < data.length; r++) {
-          const cellStr = String(data[r][c] || "").trim();
+        let bowlPts = 0;
+        let cfpPts = 0;
+        let lostPts = 0;
+
+        for (let idx = 0; idx < games.length; idx++) {
+          const r = idx + 2;
+          const cellStr = String((rows[r] && rows[r][c]) || "").trim();
           const match = cellStr.match(/^(.*?)\s*\((\d+)\)$/);
-          picks.push({
-            team: match ? match[1].trim() : cellStr,
-            pts: match ? Number(match[2]) : 0
-          });
+          const team = match ? match[1].trim() : cellStr;
+          const pts = match ? Number(match[2]) : 0;
+          picks.push({ team, pts });
+
+          const winner = games[idx].winner;
+          if (winner !== "") {
+            if (team.toLowerCase() === winner.toLowerCase()) {
+              if (idx < 36) bowlPts += pts;
+              else cfpPts += pts;
+            } else if (team !== "") {
+              lostPts += pts;
+            }
+          } else if (idx >= 36 && team !== "") {
+            const feeders = cfpFeeders[r] || [];
+            const eliminatedEarlier = feeders.some(fRow => {
+              const fIdx = fRow - 2;
+              const fWinner = games[fIdx] ? games[fIdx].winner : "";
+              const fPick = picks[fIdx] ? picks[fIdx].team : "";
+              return (
+                fWinner !== "" &&
+                fPick.toLowerCase() === team.toLowerCase() &&
+                fPick.toLowerCase() !== fWinner.toLowerCase()
+              );
+            });
+            if (eliminatedEarlier) {
+              lostPts += pts;
+            }
+          }
         }
 
-        const bowlPts = Number(data[49] ? data[49][c] : 0) || 0;
-        const cfpPts = Number(data[50] ? data[50][c] : 0) || 0;
-        const totalPts = Number(data[51] ? data[51][c] : 0) || 0;
-        const lostPts = Number(data[52] ? data[52][c] : 0) || 0;
+        const totalPts = bowlPts + cfpPts;
         const remPts = Math.max(0, 710 - totalPts - lostPts);
 
         return {
@@ -494,90 +488,90 @@
       };
     }
 
-    function fetchViaJsonp(manual, icon) {
-      const callbackName = `burnsBowlJsonp_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
-      const script = document.createElement("script");
-      let settled = false;
+    function fetchAppsScriptJSONP(url) {
+      return new Promise((resolve, reject) => {
+        const callbackName = "__burnsBowlCallback_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const script = document.createElement("script");
+        const timeoutId = setTimeout(() => {
+          cleanup();
+          reject(new Error("Apps Script connection timed out."));
+        }, 12000);
 
-      const cleanup = () => {
-        if (script.parentNode) script.parentNode.removeChild(script);
-        try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
-      };
-
-      const timeoutId = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        if (icon) icon.classList.remove("animate-spin");
-        showStatusBanner(
-          "Live Sync Notice",
-          "Could not reach Google Sheets right now. Tap Refresh above to try again."
-        );
-      }, 12000);
-
-      window[callbackName] = (payload) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timeoutId);
-        cleanup();
-        if (icon) icon.classList.remove("animate-spin");
-
-        if (!payload || payload.error) {
-          showStatusBanner(
-            "Sheet Setup Needed",
-            (payload && payload.error) || "Invalid response from Google Sheet."
-          );
-          return;
+        function cleanup() {
+          clearTimeout(timeoutId);
+          delete window[callbackName];
+          if (script.parentNode) {
+            script.parentNode.removeChild(script);
+          }
         }
 
-        hideStatusBanner();
-        liveData = payload;
-        initializeAfterLoad(manual);
-      };
+        window[callbackName] = function(data) {
+          cleanup();
+          resolve(data);
+        };
 
-      script.onerror = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timeoutId);
-        cleanup();
-        if (icon) icon.classList.remove("animate-spin");
-        showStatusBanner(
-          "Live Sync Notice",
-          "Connection blocked on mobile browser. Tap Refresh above to retry."
-        );
-      };
+        script.onerror = function() {
+          cleanup();
+          reject(new Error("Apps Script script tag failed to load."));
+        };
 
-      script.src = `${GOOGLE_SHEETS_API_URL}?callback=${callbackName}&t=${Date.now()}`;
-      document.body.appendChild(script);
+        const sep = url.includes("?") ? "&" : "?";
+        script.src = `${url}${sep}callback=${callbackName}&t=${Date.now()}`;
+        document.body.appendChild(script);
+      });
     }
 
-    function initializeAfterLoad(manual = false) {
-      const subtitle = document.getElementById("live-updated-subtitle");
-      if (liveData.completedCount === 0) {
-        subtitle.textContent = `Kickoff Pending • ${liveData.players.length} Players Loaded`;
-      } else {
-        subtitle.textContent = `Updated thru: ${liveData.updatedThrough} (${liveData.completedCount}/${liveData.totalGames})`;
-      }
-
-      populateCompareDropdowns();
-      renderLeaderboard();
-      renderComparison();
-      renderGamesBreakdown();
-
-      if (manual) {
-        subtitle.textContent += " • Synced!";
-      }
-    }
-
-    function showStatusBanner(title, message) {
+    async function fetchLiveSheetData(isManual = false) {
+      const refreshIcon = document.getElementById("refresh-icon");
       const banner = document.getElementById("status-banner");
-      banner.className = "rounded-2xl p-4 border text-xs bg-amber-50 border-amber-300 text-amber-950 space-y-1";
-      banner.innerHTML = `<div class="font-extrabold text-sm">⚠️ ${escapeHtml(title)}</div><div>${escapeHtml(message)}</div>`;
-      banner.classList.remove("hidden");
-    }
+      if (isManual) {
+        refreshIcon.classList.add("animate-spin");
+      }
 
-    function hideStatusBanner() {
-      document.getElementById("status-banner").classList.add("hidden");
+      try {
+        let data = null;
+
+        try {
+          const sep = PUBLISHED_CSV_URL.includes("?") ? "&" : "?";
+          const res = await fetch(`${PUBLISHED_CSV_URL}${sep}t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const csvText = await res.text();
+          if (csvText.trim().startsWith("<!DOCTYPE") || csvText.trim().startsWith("<html")) {
+            throw new Error("Published CSV returned HTML login page.");
+          }
+          const rows = parseCSV(csvText);
+          data = buildLiveDataFromGrid(rows);
+        } catch (csvErr) {
+          console.warn("CSV fetch fallback to Apps Script:", csvErr);
+          data = await fetchAppsScriptJSONP(GOOGLE_SHEETS_API_URL);
+        }
+
+        if (!data || data.error) {
+          throw new Error(data ? data.error : "Empty response from Google Sheets");
+        }
+
+        liveData = data;
+        banner.classList.add("hidden");
+
+        const subtitle = document.getElementById("live-updated-subtitle");
+        subtitle.textContent = liveData.completedCount === 0
+          ? `Kickoff Pending (0 / ${liveData.totalGames} Games Final) • ${liveData.players.length} Players`
+          : `Updated thru: ${liveData.updatedThrough} (${liveData.completedCount}/${liveData.totalGames}) • ${liveData.players.length} Players`;
+
+        populateCompareDropdowns();
+        renderLeaderboard();
+        renderComparison();
+        renderGamesBreakdown();
+      } catch (err) {
+        banner.className = "rounded-2xl p-4 border text-xs bg-rose-50 border-rose-300 text-rose-900 space-y-1";
+        banner.innerHTML = `
+          <div class="font-extrabold">⚠️ Could not load live sheet data</div>
+          <div>${escapeHtml(err.message)}</div>
+        `;
+        banner.classList.remove("hidden");
+      } finally {
+        refreshIcon.classList.remove("animate-spin");
+      }
     }
 
     // =========================================================
@@ -596,8 +590,19 @@
       });
     }
 
+    function openPlayerComparison(playerName) {
+      const sel1 = document.getElementById("compare-player-1");
+      const sel2 = document.getElementById("compare-player-2");
+      if (sel1.value !== playerName) {
+        sel2.value = playerName;
+      }
+      switchView("compare");
+      renderComparison();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     // =========================================================
-    // VIEW 1: RENDER COMPETITION LEADERBOARD
+    // VIEW 1: LEADERBOARD
     // =========================================================
     function renderLeaderboard() {
       const container = document.getElementById("leaderboard-container");
@@ -609,160 +614,161 @@
         container.innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
             No players found matching "${escapeHtml(query)}".
-          </div>`;
+          </div>
+        `;
         return;
       }
 
-      const payoutTiers = [
-        { bg: "bg-emerald-300/60 border-emerald-500", badge: "1st • 50%" },
-        { bg: "bg-emerald-200/70 border-emerald-400", badge: "2nd • 22%" },
-        { bg: "bg-emerald-100/90 border-emerald-300", badge: "3rd • 13%" },
-        { bg: "bg-emerald-50 border-emerald-300", badge: "4th • 8%" },
-        { bg: "bg-teal-50/80 border-teal-200", badge: "5th • 5%" },
-        { bg: "bg-slate-50 border-emerald-200", badge: "6th • 2%" }
-      ];
+      const payoutLabels = {
+        1: "1st • 50%",
+        2: "2nd • 22%",
+        3: "3rd • 13%",
+        4: "4th • 8%",
+        5: "5th • 5%",
+        6: "6th • 2%"
+      };
+
+      const payoutRowStyles = {
+        1: "bg-emerald-300/75 border-emerald-500 text-emerald-950",
+        2: "bg-emerald-200/80 border-emerald-400 text-emerald-950",
+        3: "bg-emerald-100/90 border-emerald-300 text-emerald-950",
+        4: "bg-emerald-50 border-emerald-300 text-emerald-950",
+        5: "bg-emerald-50/70 border-emerald-200 text-slate-900",
+        6: "bg-emerald-50/40 border-emerald-200 text-slate-900"
+      };
 
       container.innerHTML = filtered.map(p => {
-        const tier = p.rank <= 6 ? payoutTiers[p.rank - 1] : { bg: "bg-white border-slate-200/90", badge: "" };
-        return `
-          <button
-            type="button"
-            onclick="openPlayerComparison('${escapeAttr(p.name)}')"
-            class="w-full text-left rounded-2xl border ${tier.bg} p-3 shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-3"
-          >
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-9 h-9 rounded-xl bg-slate-900 text-amber-400 font-black text-sm flex items-center justify-center shrink-0">
-                #${p.rank}
-              </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(p.name)}</span>
-                  ${tier.badge ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-800 text-white">${tier.badge}</span>` : ""}
-                </div>
-                <div class="text-[11px] text-slate-600 mt-0.5 truncate">
-                  🏆 Champ Pick: <span class="font-bold text-slate-800">${escapeHtml(p.champPick || "—")}</span>
-                </div>
-              </div>
-            </div>
+        const isPaid = p.rank <= 6;
+        const cardStyle = isPaid
+          ? payoutRowStyles[p.rank]
+          : "bg-white border-slate-200/90 text-slate-900 hover:border-slate-300";
 
-            <div class="flex items-center gap-2 sm:gap-3 shrink-0 text-right">
-              <div>
-                <div class="text-[10px] font-bold uppercase text-slate-500">Pts</div>
-                <div class="text-sm sm:text-base font-black text-slate-950">${p.totalPts}</div>
+        return `
+          <div
+            onclick="openPlayerComparison('${escapeAttr(p.name)}')"
+            class="cursor-pointer rounded-2xl border p-3 shadow-xs transition-all active:scale-[0.99] ${cardStyle}"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl ${isPaid ? "bg-slate-900 text-amber-400" : "bg-slate-100 text-slate-700"} flex items-center justify-center font-black text-xs shrink-0">
+                  #${p.rank}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-extrabold text-sm truncate">${escapeHtml(p.name)}</span>
+                    ${isPaid ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-900/10 text-emerald-950 shrink-0">${payoutLabels[p.rank]}</span>` : ""}
+                  </div>
+                  <div class="text-[11px] opacity-80 truncate">
+                    🏆 Champ Pick: <span class="font-bold">${escapeHtml(p.champPick || "—")}</span>
+                  </div>
+                </div>
               </div>
-              <div>
-                <div class="text-[10px] font-bold uppercase text-rose-700">Lost</div>
-                <div class="text-xs sm:text-sm font-extrabold text-rose-700">${p.lostPts}</div>
-              </div>
-              <div>
-                <div class="text-[10px] font-bold uppercase text-slate-500">Left</div>
-                <div class="text-xs sm:text-sm font-extrabold text-slate-700">${p.remPts}</div>
+
+              <div class="flex items-center gap-2 sm:gap-3 shrink-0 text-right">
+                <div>
+                  <div class="text-[10px] font-bold uppercase opacity-70">Gained</div>
+                  <div class="text-sm sm:text-base font-black">${p.totalPts}</div>
+                </div>
+                <div class="border-l border-current/15 pl-2 sm:pl-3">
+                  <div class="text-[10px] font-bold uppercase opacity-70">Lost</div>
+                  <div class="text-xs sm:text-sm font-extrabold text-rose-700">${p.lostPts}</div>
+                </div>
+                <div class="border-l border-current/15 pl-2 sm:pl-3">
+                  <div class="text-[10px] font-bold uppercase opacity-70">Rem</div>
+                  <div class="text-xs sm:text-sm font-extrabold">${p.remPts}</div>
+                </div>
               </div>
             </div>
-          </button>
+          </div>
         `;
       }).join("");
     }
 
-    function openPlayerComparison(playerName) {
-      const sel1 = document.getElementById("compare-player-1");
-      const sel2 = document.getElementById("compare-player-2");
-      const sel3 = document.getElementById("compare-player-3");
-      const sel4 = document.getElementById("compare-player-4");
-
-      const currentVals = [sel1.value, sel2.value, sel3.value, sel4.value];
-      if (!currentVals.includes(playerName)) {
-        if (!sel1.value) {
-          sel1.value = playerName;
-        } else if (!sel2.value) {
-          sel2.value = playerName;
-        } else if (!sel3.value) {
-          sel3.value = playerName;
-        } else if (!sel4.value) {
-          sel4.value = playerName;
-        } else {
-          sel2.value = playerName;
-        }
-      }
-      renderComparison();
-      switchView("compare");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
     // =========================================================
-    // VIEW 2: UP TO 4-PLAYER PICK COMPARISON
+    // VIEW 2: UP TO 4-PLAYER COMPARISON
     // =========================================================
     function populateCompareDropdowns() {
-      const sortedNames = [...liveData.players]
-        .map(p => p.name)
-        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-
       const sels = [
-        { el: document.getElementById("compare-player-1"), placeholder: "— Select Player 1 —" },
-        { el: document.getElementById("compare-player-2"), placeholder: "— Select Player 2 —" },
-        { el: document.getElementById("compare-player-3"), placeholder: "— Select Player 3 —" },
-        { el: document.getElementById("compare-player-4"), placeholder: "— Select Player 4 —" }
+        { el: document.getElementById("compare-player-1"), optional: false },
+        { el: document.getElementById("compare-player-2"), optional: false },
+        { el: document.getElementById("compare-player-3"), optional: true },
+        { el: document.getElementById("compare-player-4"), optional: true }
       ];
-
       const prevVals = sels.map(s => s.el.value);
 
-      sels.forEach((s, idx) => {
-        const optionsHtml = [`<option value="">${s.placeholder}</option>`]
-          .concat(sortedNames.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`))
-          .join("");
-        s.el.innerHTML = optionsHtml;
-        if (prevVals[idx] && sortedNames.includes(prevVals[idx])) {
-          s.el.value = prevVals[idx];
-        } else {
-          s.el.value = "";
-        }
+      const baseOptions = liveData.players
+        .map(p => `<option value="${escapeAttr(p.name)}">#${p.rank} ${escapeHtml(p.name)} (${p.totalPts} pts)</option>`)
+        .join("");
+
+      sels.forEach(s => {
+        s.el.innerHTML = `<option value="">— Select Player —</option>` + baseOptions;
       });
+
+      if (liveData.players.length > 0) {
+        sels[0].el.value = prevVals[0] && liveData.players.some(p => p.name === prevVals[0])
+          ? prevVals[0]
+          : liveData.players[0].name;
+      }
+      if (liveData.players.length > 1) {
+        sels[1].el.value = prevVals[1] && liveData.players.some(p => p.name === prevVals[1])
+          ? prevVals[1]
+          : liveData.players[1].name;
+      }
+      if (prevVals[2] && liveData.players.some(p => p.name === prevVals[2])) {
+        sels[2].el.value = prevVals[2];
+      }
+      if (prevVals[3] && liveData.players.some(p => p.name === prevVals[3])) {
+        sels[3].el.value = prevVals[3];
+      }
     }
 
     function rotateComparedPlayers() {
-      const sels = [
+      const els = [
         document.getElementById("compare-player-1"),
         document.getElementById("compare-player-2"),
         document.getElementById("compare-player-3"),
         document.getElementById("compare-player-4")
       ];
-      const activeVals = sels.map(s => s.value).filter(Boolean);
-      if (activeVals.length < 2) return;
-      const rotated = [...activeVals.slice(1), activeVals[0]];
-      let idx = 0;
-      sels.forEach(s => {
-        if (s.value) {
-          s.value = rotated[idx++];
+      const activeIndices = [];
+      const activeVals = [];
+      els.forEach((el, idx) => {
+        if (el.value) {
+          activeIndices.push(idx);
+          activeVals.push(el.value);
         }
       });
-      renderComparison();
+      if (activeVals.length >= 2) {
+        const rotated = activeVals.slice(1).concat(activeVals[0]);
+        activeIndices.forEach((slotIdx, i) => {
+          els[slotIdx].value = rotated[i];
+        });
+        renderComparison();
+      }
     }
 
-    function clearSinglePlayer(slotNum) {
-      const sel = document.getElementById(`compare-player-${slotNum}`);
-      if (sel) {
-        sel.value = "";
+    function clearSinglePlayer(slotNumber) {
+      const el = document.getElementById(`compare-player-${slotNumber}`);
+      if (el) {
+        el.value = "";
         renderComparison();
       }
     }
 
     function clearAllComparedPlayers() {
       [1, 2, 3, 4].forEach(num => {
-        const sel = document.getElementById(`compare-player-${num}`);
-        if (sel) sel.value = "";
+        const el = document.getElementById(`compare-player-${num}`);
+        if (el) el.value = "";
       });
       renderComparison();
     }
 
-    function setCompareFilter(filter) {
-      compareFilter = filter;
-      ["all", "diff", "remaining"].forEach(f => {
-        const btn = document.getElementById(`cmp-filter-${f}`);
-        if (f === filter) {
-          btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white";
-        } else {
-          btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
-        }
+    function setCompareFilter(mode) {
+      compareFilter = mode;
+      ["all", "diff", "remaining"].forEach(m => {
+        const btn = document.getElementById(`cmp-filter-${m}`);
+        btn.className = m === mode
+          ? "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white"
+          : "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
       });
       renderComparison();
     }
@@ -780,60 +786,81 @@
         .filter(Boolean);
 
       const summaryEl = document.getElementById("compare-summary-card");
-      const containerEl = document.getElementById("compare-games-container");
+      const listEl = document.getElementById("compare-games-container");
 
-      if (selectedPlayers.length === 0) {
+      if (selectedPlayers.length < 2) {
         summaryEl.innerHTML = "";
-        containerEl.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500 space-y-1">
-            <div class="font-extrabold text-sm text-slate-800">Choose Players Above to Compare Picks</div>
-            <div>Select up to 4 players in the dropdowns above (or tap any player on the Standings tab).</div>
-          </div>`;
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
+            Select at least two players above to compare their picks side by side.
+          </div>
+        `;
         return;
       }
 
-      const slotAccents = [
-        { text: "text-amber-300", border: "border-amber-300 bg-amber-50/40", label: "text-amber-800" },
-        { text: "text-sky-300", border: "border-sky-300 bg-sky-50/40", label: "text-sky-800" },
-        { text: "text-violet-300", border: "border-violet-300 bg-violet-50/40", label: "text-violet-800" },
-        { text: "text-slate-200", border: "border-slate-400 bg-slate-100/80", label: "text-slate-700" }
+      const playerThemes = [
+        { labelText: "text-amber-700", cardBg: "bg-amber-50/70 border-amber-300", badgeBg: "bg-amber-100 text-amber-900" },
+        { labelText: "text-sky-700", cardBg: "bg-sky-50/70 border-sky-300", badgeBg: "bg-sky-100 text-sky-900" },
+        { labelText: "text-violet-700", cardBg: "bg-violet-50/70 border-violet-300", badgeBg: "bg-violet-100 text-violet-900" },
+        { labelText: "text-slate-700", cardBg: "bg-slate-100 border-slate-400", badgeBg: "bg-slate-200 text-slate-900" }
       ];
 
       let splitCount = 0;
+      let unanimousCount = 0;
       liveData.games.forEach((_, idx) => {
-        const teams = new Set(
-          selectedPlayers.map(p => (p.picks[idx] ? p.picks[idx].team.toLowerCase() : ""))
+        const uniqueTeams = new Set(
+          selectedPlayers.map(p => (p.picks[idx]?.team || "").toLowerCase())
         );
-        if (teams.size > 1) splitCount++;
+        if (uniqueTeams.size > 1) splitCount++;
+        else unanimousCount++;
       });
 
-      const gridColsClass =
-        selectedPlayers.length === 2 ? "grid-cols-2" :
-        selectedPlayers.length === 3 ? "grid-cols-1 sm:grid-cols-3" :
-        "grid-cols-2 lg:grid-cols-4";
+      const summaryGridCols = selectedPlayers.length === 2
+        ? "grid-cols-2"
+        : selectedPlayers.length === 3
+        ? "grid-cols-1 sm:grid-cols-3"
+        : "grid-cols-2 lg:grid-cols-4";
 
       summaryEl.innerHTML = `
-        <div class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-sm space-y-2.5">
-          <div class="flex items-center justify-between text-[11px] text-slate-400 font-bold">
-            <span>Comparing ${selectedPlayers.length} Players</span>
-            <span class="text-amber-300">⚡ ${splitCount} Split Games</span>
+        <div class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-md space-y-3">
+          <div class="grid ${summaryGridCols} gap-2">
+            ${selectedPlayers.map((p, idx) => {
+              const theme = playerThemes[idx];
+              return `
+                <div class="rounded-xl bg-slate-800/90 border border-slate-700 p-2.5 space-y-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md ${theme.badgeBg}">
+                      P${idx + 1} • #${p.rank}
+                    </span>
+                    <span class="text-base font-black text-white">${p.totalPts} <span class="text-[10px] font-semibold text-slate-400">pts</span></span>
+                  </div>
+                  <div class="text-xs sm:text-sm font-extrabold truncate">${escapeHtml(p.name)}</div>
+                  <div class="flex items-center justify-between text-[11px] text-slate-300 pt-0.5 border-t border-slate-700/80">
+                    <span>Lost: <strong class="text-rose-400">${p.lostPts}</strong></span>
+                    <span>Rem: <strong class="text-amber-300">${p.remPts}</strong></span>
+                  </div>
+                </div>
+              `;
+            }).join("")}
           </div>
-          <div class="grid ${gridColsClass} gap-2">
-            ${selectedPlayers.map((p, idx) => `
-              <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-2.5 text-center">
-                <div class="text-xs font-extrabold ${slotAccents[idx].text} truncate">${escapeHtml(p.name)}</div>
-                <div class="text-xl sm:text-2xl font-black mt-0.5">${p.totalPts} <span class="text-[11px] font-semibold text-slate-400">pts</span></div>
-                <div class="text-[11px] text-slate-300 mt-0.5">Rank #${p.rank} • ${p.remPts} rem</div>
-              </div>
-            `).join("")}
+
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-300 border-t border-slate-800 pt-2">
+            <span>🤝 All Agreed: <strong class="text-white">${unanimousCount}</strong> games</span>
+            <span>⚔️ Split Picks: <strong class="text-amber-400">${splitCount}</strong> games</span>
           </div>
         </div>
       `;
 
+      const gameGridCols = selectedPlayers.length === 2
+        ? "grid-cols-2"
+        : selectedPlayers.length === 3
+        ? "grid-cols-1 sm:grid-cols-3"
+        : "grid-cols-2 lg:grid-cols-4";
+
       const rowsHtml = [];
       liveData.games.forEach((g, idx) => {
-        const playerPicks = selectedPlayers.map(p => p.picks[idx] || { team: "—", pts: 0 });
-        const uniqueTeams = new Set(playerPicks.map(pk => pk.team.toLowerCase()));
+        const picks = selectedPlayers.map(p => p.picks[idx] || { team: "", pts: 0 });
+        const uniqueTeams = new Set(picks.map(pk => pk.team.toLowerCase()));
         const isSplit = uniqueTeams.size > 1;
         const isFinal = g.winner !== "";
 
@@ -844,26 +871,32 @@
           <div class="bg-white rounded-2xl border ${isSplit ? "border-amber-300" : "border-slate-200/90"} p-3 shadow-xs space-y-2">
             <div class="flex items-center justify-between gap-2 text-[11px]">
               <div class="font-extrabold text-slate-800 truncate">
-                <span class="text-slate-400 mr-1">${escapeHtml(g.date)}</span> ${escapeHtml(g.bowl)}
+                <span class="text-slate-400 font-bold mr-1">${escapeHtml(g.date)}</span>
+                ${escapeHtml(g.bowl)}
               </div>
               <div class="shrink-0 flex items-center gap-1.5">
-                ${isSplit ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px]">⚡ SPLIT</span>` : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px]">ALL AGREE</span>`}
-                ${isFinal ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">Final: ${escapeHtml(g.winner)}</span>` : ""}
+                ${isSplit ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px]">⚔️ Split</span>` : ""}
+                ${isFinal
+                  ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-[10px]">Winner: ${escapeHtml(g.winner)}</span>`
+                  : `<span class="text-slate-400 font-semibold">Pending</span>`
+                }
               </div>
             </div>
 
-            <div class="grid ${gridColsClass} gap-2 text-xs">
-              ${selectedPlayers.map((p, idx) => {
-                const pk = playerPicks[idx];
-                const style = formatPickCard(pk, g.winner, slotAccents[idx]);
+            <div class="grid ${gameGridCols} gap-2">
+              ${selectedPlayers.map((p, pIdx) => {
+                const pk = picks[pIdx];
+                const theme = playerThemes[pIdx];
+                const cellStyle = getMultiPickCellStyle(pk.team, g.winner, theme.cardBg);
                 return `
-                  <div class="rounded-xl border p-2 ${style.box}">
-                    <div class="text-[10px] font-extrabold uppercase tracking-wide ${slotAccents[idx].label} truncate mb-0.5">
-                      ${escapeHtml(p.name)}
+                  <div class="rounded-xl border p-2 ${cellStyle}">
+                    <div class="flex items-center justify-between gap-1 text-[10px] font-extrabold ${theme.labelText} mb-0.5">
+                      <span class="truncate">${escapeHtml(p.name)}</span>
+                      <span class="shrink-0 opacity-75">P${pIdx + 1}</span>
                     </div>
-                    <div class="flex items-center justify-between gap-1.5">
-                      <span class="font-bold truncate">${style.icon}${escapeHtml(pk.team)}</span>
-                      <span class="font-black shrink-0">${pk.pts}</span>
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-xs font-extrabold truncate">${escapeHtml(pk.team || "—")}</span>
+                      <span class="text-xs font-black px-1.5 py-0.5 rounded-md bg-white/80 shrink-0">${pk.pts}</span>
                     </div>
                   </div>
                 `;
@@ -873,25 +906,31 @@
         `);
       });
 
-      containerEl.innerHTML = rowsHtml.length > 0
+      listEl.innerHTML = rowsHtml.length > 0
         ? rowsHtml.join("")
-        : `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">No games match this filter.</div>`;
+        : `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">No games match this filter!</div>`;
     }
 
-    function formatPickCard(pick, winner, accent) {
-      if (!winner) {
-        return { box: `${accent.border} text-slate-800`, icon: "" };
+    function getMultiPickCellStyle(pickedTeam, winnerTeam, unplayedThemeBg) {
+      if (!winnerTeam) return unplayedThemeBg;
+      if (pickedTeam.toLowerCase() === winnerTeam.toLowerCase()) {
+        return "bg-emerald-50 border-emerald-400 text-emerald-950";
       }
-      const won = pick.team.toLowerCase() === winner.toLowerCase();
-      if (won) {
-        return { box: "bg-emerald-50 border-emerald-400 text-emerald-950", icon: "✅ " };
-      }
-      return { box: "bg-rose-50 border-rose-300 text-rose-900 line-through opacity-80", icon: "❌ " };
+      return "bg-rose-50/80 border-rose-300 text-rose-900 line-through opacity-80";
     }
 
     // =========================================================
     // VIEW 3: GAME-BY-GAME POOL BREAKDOWN
     // =========================================================
+    function toggleGameBreakdownDetails(gameIdx) {
+      if (expandedGameBreakdowns.has(gameIdx)) {
+        expandedGameBreakdowns.delete(gameIdx);
+      } else {
+        expandedGameBreakdowns.add(gameIdx);
+      }
+      renderGamesBreakdown();
+    }
+
     function renderGamesBreakdown() {
       const container = document.getElementById("games-breakdown-container");
       const filter = document.getElementById("games-status-filter").value;
@@ -907,13 +946,19 @@
         liveData.players.forEach(p => {
           const pk = p.picks[idx];
           if (!pk || !pk.team) return;
-          const cur = tallyMap.get(pk.team) || { team: pk.team, count: 0, ptsSum: 0 };
+          const cur = tallyMap.get(pk.team) || { team: pk.team, count: 0, ptsSum: 0, pickers: [] };
           cur.count += 1;
           cur.ptsSum += pk.pts;
+          cur.pickers.push({ name: p.name, pts: pk.pts });
           tallyMap.set(pk.team, cur);
         });
 
         const teams = Array.from(tallyMap.values()).sort((a, b) => b.count - a.count);
+        teams.forEach(t => {
+          t.pickers.sort((a, b) => (b.pts - a.pts) || a.name.localeCompare(b.name));
+        });
+
+        const isExpanded = expandedGameBreakdowns.has(idx);
 
         cards.push(`
           <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-xs space-y-2.5">
@@ -922,10 +967,12 @@
                 <div class="text-[11px] font-bold text-slate-500">${escapeHtml(g.date)} • ${escapeHtml(g.matchup)}</div>
                 <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(g.bowl)}</h3>
               </div>
-              ${isFinal
-                ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-[11px] shrink-0">🏆 ${escapeHtml(g.winner)}</span>`
-                : `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-[11px] shrink-0">Upcoming</span>`
-              }
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${isFinal
+                  ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-[11px]">🏆 ${escapeHtml(g.winner)}</span>`
+                  : `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-bold text-[11px]">Upcoming</span>`
+                }
+              </div>
             </div>
 
             <div class="space-y-2">
@@ -953,6 +1000,59 @@
                 `;
               }).join("")}
             </div>
+
+            <div class="pt-1 border-t border-slate-100">
+              <button
+                type="button"
+                onclick="toggleGameBreakdownDetails(${idx})"
+                class="w-full py-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center justify-between transition-colors"
+              >
+                <span>👥 ${isExpanded ? "Hide Player Picks" : "See Who Picked Who"}</span>
+                <span>${isExpanded ? "▴" : "▾"}</span>
+              </button>
+
+              ${isExpanded ? `
+                <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${teams.map(t => {
+                    const isWinner = isFinal && t.team.toLowerCase() === g.winner.toLowerCase();
+                    const isLoser = isFinal && !isWinner;
+                    const boxStyle = isWinner
+                      ? "bg-emerald-50/70 border-emerald-300"
+                      : isLoser
+                      ? "bg-rose-50/70 border-rose-200"
+                      : "bg-slate-50 border-slate-200";
+                    const titleStyle = isWinner
+                      ? "text-emerald-900"
+                      : isLoser
+                      ? "text-rose-900"
+                      : "text-slate-800";
+                    const pillStyle = isWinner
+                      ? "bg-white border-emerald-200 text-emerald-950"
+                      : isLoser
+                      ? "bg-white border-rose-200 text-rose-900"
+                      : "bg-white border-slate-200 text-slate-800";
+                    const icon = isWinner ? "✅ " : isLoser ? "❌ " : "";
+
+                    return `
+                      <div class="rounded-xl border p-2.5 ${boxStyle}">
+                        <div class="text-[11px] font-black ${titleStyle} mb-1.5 flex items-center justify-between">
+                          <span>${icon}${escapeHtml(t.team)}</span>
+                          <span>${t.count} ${t.count === 1 ? "player" : "players"}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                          ${t.pickers.map(pk => `
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold ${pillStyle}">
+                              <span>${escapeHtml(pk.name)}</span>
+                              <span class="font-black opacity-80">(${pk.pts})</span>
+                            </span>
+                          `).join("")}
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              ` : ""}
+            </div>
           </div>
         `);
       });
@@ -970,11 +1070,14 @@
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function escapeAttr(str) {
-      return String(str || "").replace(/'/g, "\\'");
+      return String(str || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'");
     }
 
     window.addEventListener("DOMContentLoaded", () => {
