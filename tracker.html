@@ -314,6 +314,30 @@
     let currentView = "leaderboard";
     let compareFilter = "all";
     const expandedGameBreakdowns = new Set();
+    const COMPARE_STORAGE_KEY = "burnsBowlComparedPlayers_2026";
+
+    function saveComparedPlayersToStorage() {
+      try {
+        const vals = [1, 2, 3, 4].map(num => {
+          const el = document.getElementById(`compare-player-${num}`);
+          return el ? el.value : "";
+        });
+        localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(vals));
+      } catch (e) {
+        // Ignore storage quota or private browsing errors
+      }
+    }
+
+    function loadComparedPlayersFromStorage() {
+      try {
+        const raw = localStorage.getItem(COMPARE_STORAGE_KEY);
+        if (!raw) return ["", "", "", ""];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? [0, 1, 2, 3].map(i => String(parsed[i] || "")) : ["", "", "", ""];
+      } catch (e) {
+        return ["", "", "", ""];
+      }
+    }
 
     // =========================================================
     // FETCH LIVE DATA FROM GOOGLE SHEETS (CSV PRIMARY + APPS SCRIPT FALLBACK)
@@ -591,11 +615,23 @@
     }
 
     function openPlayerComparison(playerName) {
-      const sel1 = document.getElementById("compare-player-1");
-      const sel2 = document.getElementById("compare-player-2");
-      if (sel1.value !== playerName) {
-        sel2.value = playerName;
+      const sels = [
+        document.getElementById("compare-player-1"),
+        document.getElementById("compare-player-2"),
+        document.getElementById("compare-player-3"),
+        document.getElementById("compare-player-4")
+      ];
+
+      // If the player isn't already in one of the 4 slots, place them in the first empty slot (or Slot 2 if all 4 are filled)
+      if (!sels.some(el => el.value === playerName)) {
+        const emptySlot = sels.find(el => !el.value);
+        if (emptySlot) {
+          emptySlot.value = playerName;
+        } else {
+          sels[1].value = playerName;
+        }
       }
+
       switchView("compare");
       renderComparison();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -689,37 +725,26 @@
     // =========================================================
     function populateCompareDropdowns() {
       const sels = [
-        { el: document.getElementById("compare-player-1"), optional: false },
-        { el: document.getElementById("compare-player-2"), optional: false },
-        { el: document.getElementById("compare-player-3"), optional: true },
-        { el: document.getElementById("compare-player-4"), optional: true }
+        document.getElementById("compare-player-1"),
+        document.getElementById("compare-player-2"),
+        document.getElementById("compare-player-3"),
+        document.getElementById("compare-player-4")
       ];
-      const prevVals = sels.map(s => s.el.value);
+      const savedVals = loadComparedPlayersFromStorage();
+      const prevVals = sels.map((el, idx) => el.value || savedVals[idx] || "");
 
       const baseOptions = liveData.players
         .map(p => `<option value="${escapeAttr(p.name)}">#${p.rank} ${escapeHtml(p.name)} (${p.totalPts} pts)</option>`)
         .join("");
 
-      sels.forEach(s => {
-        s.el.innerHTML = `<option value="">— Select Player —</option>` + baseOptions;
+      sels.forEach((el, idx) => {
+        el.innerHTML = `<option value="">— Select Player —</option>` + baseOptions;
+        if (prevVals[idx] && liveData.players.some(p => p.name === prevVals[idx])) {
+          el.value = prevVals[idx];
+        } else {
+          el.value = "";
+        }
       });
-
-      if (liveData.players.length > 0) {
-        sels[0].el.value = prevVals[0] && liveData.players.some(p => p.name === prevVals[0])
-          ? prevVals[0]
-          : liveData.players[0].name;
-      }
-      if (liveData.players.length > 1) {
-        sels[1].el.value = prevVals[1] && liveData.players.some(p => p.name === prevVals[1])
-          ? prevVals[1]
-          : liveData.players[1].name;
-      }
-      if (prevVals[2] && liveData.players.some(p => p.name === prevVals[2])) {
-        sels[2].el.value = prevVals[2];
-      }
-      if (prevVals[3] && liveData.players.some(p => p.name === prevVals[3])) {
-        sels[3].el.value = prevVals[3];
-      }
     }
 
     function rotateComparedPlayers() {
@@ -774,6 +799,8 @@
     }
 
     function renderComparison() {
+      saveComparedPlayersToStorage();
+
       const selectedNames = [
         document.getElementById("compare-player-1").value,
         document.getElementById("compare-player-2").value,
