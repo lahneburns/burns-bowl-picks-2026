@@ -136,9 +136,19 @@
       <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-xs space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <div>
-            <label for="compare-player-1" class="block text-[11px] font-extrabold uppercase tracking-wider text-amber-700 mb-1">
-              Player 1 (You)
-            </label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="compare-player-1" class="block text-[11px] font-extrabold uppercase tracking-wider text-amber-700">
+                Player 1 (You)
+              </label>
+              <button
+                type="button"
+                onclick="clearSinglePlayer(1)"
+                aria-label="Clear Player 1"
+                class="text-[10px] font-extrabold text-slate-400 hover:text-rose-600 px-1.5 py-0.5 rounded-md hover:bg-rose-50 transition-colors"
+              >
+                ✕ Clear
+              </button>
+            </div>
             <select
               id="compare-player-1"
               onchange="renderComparison()"
@@ -146,9 +156,19 @@
             ></select>
           </div>
           <div>
-            <label for="compare-player-2" class="block text-[11px] font-extrabold uppercase tracking-wider text-sky-700 mb-1">
-              Player 2
-            </label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="compare-player-2" class="block text-[11px] font-extrabold uppercase tracking-wider text-sky-700">
+                Player 2
+              </label>
+              <button
+                type="button"
+                onclick="clearSinglePlayer(2)"
+                aria-label="Clear Player 2"
+                class="text-[10px] font-extrabold text-slate-400 hover:text-rose-600 px-1.5 py-0.5 rounded-md hover:bg-rose-50 transition-colors"
+              >
+                ✕ Clear
+              </button>
+            </div>
             <select
               id="compare-player-2"
               onchange="renderComparison()"
@@ -156,9 +176,19 @@
             ></select>
           </div>
           <div>
-            <label for="compare-player-3" class="block text-[11px] font-extrabold uppercase tracking-wider text-violet-700 mb-1">
-              Player 3 (Optional)
-            </label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="compare-player-3" class="block text-[11px] font-extrabold uppercase tracking-wider text-violet-700">
+                Player 3 (Optional)
+              </label>
+              <button
+                type="button"
+                onclick="clearSinglePlayer(3)"
+                aria-label="Clear Player 3"
+                class="text-[10px] font-extrabold text-slate-400 hover:text-rose-600 px-1.5 py-0.5 rounded-md hover:bg-rose-50 transition-colors"
+              >
+                ✕ Clear
+              </button>
+            </div>
             <select
               id="compare-player-3"
               onchange="renderComparison()"
@@ -166,9 +196,19 @@
             ></select>
           </div>
           <div>
-            <label for="compare-player-4" class="block text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 mb-1">
-              Player 4 (Optional)
-            </label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="compare-player-4" class="block text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                Player 4 (Optional)
+              </label>
+              <button
+                type="button"
+                onclick="clearSinglePlayer(4)"
+                aria-label="Clear Player 4"
+                class="text-[10px] font-extrabold text-slate-400 hover:text-rose-600 px-1.5 py-0.5 rounded-md hover:bg-rose-50 transition-colors"
+              >
+                ✕ Clear
+              </button>
+            </div>
             <select
               id="compare-player-4"
               onchange="renderComparison()"
@@ -205,13 +245,22 @@
               Remaining Games
             </button>
           </div>
-          <button
-            type="button"
-            onclick="rotateComparedPlayers()"
-            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200"
-          >
-            ⇄ Rotate
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              onclick="rotateComparedPlayers()"
+              class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200"
+            >
+              ⇄ Rotate
+            </button>
+            <button
+              type="button"
+              onclick="clearAllComparedPlayers()"
+              class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200"
+            >
+              ✕ Clear All
+            </button>
+          </div>
         </div>
       </div>
 
@@ -685,6 +734,22 @@
         if (s.value) {
           s.value = rotated[idx++];
         }
+      });
+      renderComparison();
+    }
+
+    function clearSinglePlayer(slotNum) {
+      const sel = document.getElementById(`compare-player-${slotNum}`);
+      if (sel) {
+        sel.value = "";
+        renderComparison();
+      }
+    }
+
+    function clearAllComparedPlayers() {
+      [1, 2, 3, 4].forEach(num => {
+        const sel = document.getElementById(`compare-player-${num}`);
+        if (sel) sel.value = "";
       });
       renderComparison();
     }
