@@ -132,27 +132,47 @@
     <!-- VIEW 2: HEAD-TO-HEAD PLAYER PICK COMPARISON               -->
     <!-- ========================================================= -->
     <section id="view-compare" class="hidden space-y-3">
-      <!-- Player Selectors Card -->
+      <!-- Player Selectors Card (Up to 4 Players) -->
       <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-xs space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <div>
-            <label for="compare-player-a" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+            <label for="compare-player-1" class="block text-[11px] font-extrabold uppercase tracking-wider text-amber-700 mb-1">
               Player 1 (You)
             </label>
             <select
-              id="compare-player-a"
+              id="compare-player-1"
               onchange="renderComparison()"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
             ></select>
           </div>
           <div>
-            <label for="compare-player-b" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-              Player 2 (Opponent)
+            <label for="compare-player-2" class="block text-[11px] font-extrabold uppercase tracking-wider text-sky-700 mb-1">
+              Player 2
             </label>
             <select
-              id="compare-player-b"
+              id="compare-player-2"
               onchange="renderComparison()"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            ></select>
+          </div>
+          <div>
+            <label for="compare-player-3" class="block text-[11px] font-extrabold uppercase tracking-wider text-violet-700 mb-1">
+              Player 3 (Optional)
+            </label>
+            <select
+              id="compare-player-3"
+              onchange="renderComparison()"
+              class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500"
+            ></select>
+          </div>
+          <div>
+            <label for="compare-player-4" class="block text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 mb-1">
+              Player 4 (Optional)
+            </label>
+            <select
+              id="compare-player-4"
+              onchange="renderComparison()"
+              class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             ></select>
           </div>
         </div>
@@ -174,7 +194,7 @@
               onclick="setCompareFilter('diff')"
               class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200"
             >
-              Different Winners Only
+              Split Picks Only
             </button>
             <button
               type="button"
@@ -187,18 +207,18 @@
           </div>
           <button
             type="button"
-            onclick="swapComparedPlayers()"
+            onclick="rotateComparedPlayers()"
             class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200"
           >
-            ⇄ Swap
+            ⇄ Rotate
           </button>
         </div>
       </div>
 
-      <!-- Head-to-Head Summary Banner -->
+      <!-- Multi-Player Summary Banner -->
       <div id="compare-summary-card"></div>
 
-      <!-- Side-by-Side Game Comparison Rows -->
+      <!-- Multi-Player Game Comparison Rows -->
       <div id="compare-games-container" class="space-y-2"></div>
     </section>
 
@@ -241,8 +261,7 @@
 
     let activeView = "leaderboard";
     let compareFilter = "all";
-    let selectedPlayerA = "";
-    let selectedPlayerB = "";
+    let selectedComparePlayers = ["", "", "", ""];
     let expandedGameIndex = null;
 
     // =========================================================
@@ -408,60 +427,77 @@
     }
 
     function openPlayerInCompare(playerName) {
-      if (!selectedPlayerA || selectedPlayerA === playerName) {
-        selectedPlayerA = playerName;
-        const other = liveData.players.find(p => p.name !== playerName);
-        if (other && (!selectedPlayerB || selectedPlayerB === playerName)) {
-          selectedPlayerB = other.name;
+      // Fill first empty slot or replace the last active slot if player isn't already selected
+      const existingIdx = selectedComparePlayers.indexOf(playerName);
+      if (existingIdx === -1) {
+        const emptySlotIdx = selectedComparePlayers.findIndex(v => !v);
+        if (emptySlotIdx !== -1) {
+          selectedComparePlayers[emptySlotIdx] = playerName;
+        } else {
+          selectedComparePlayers[3] = playerName;
         }
-      } else {
-        selectedPlayerB = playerName;
       }
 
-      const selA = document.getElementById("compare-player-a");
-      const selB = document.getElementById("compare-player-b");
-      if (selA) selA.value = selectedPlayerA;
-      if (selB) selB.value = selectedPlayerB;
+      for (let i = 0; i < 4; i++) {
+        const sel = document.getElementById(`compare-player-${i + 1}`);
+        if (sel) sel.value = selectedComparePlayers[i] || "";
+      }
 
       renderComparison();
       switchView("compare");
     }
 
     // =========================================================
-    // VIEW 2: HEAD-TO-HEAD PLAYER PICK COMPARISON
+    // VIEW 2: MULTI-PLAYER PICK COMPARISON (UP TO 4 PLAYERS)
     // =========================================================
     function populateCompareDropdowns() {
-      const selA = document.getElementById("compare-player-a");
-      const selB = document.getElementById("compare-player-b");
-      if (!selA || !selB || liveData.players.length === 0) return;
+      const selects = [1, 2, 3, 4].map(n => document.getElementById(`compare-player-${n}`));
+      if (selects.some(s => !s) || liveData.players.length === 0) return;
 
       const sortedAlphabetical = [...liveData.players].sort((a, b) =>
         a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
       );
 
-      if (!selectedPlayerA || !liveData.players.some(p => p.name === selectedPlayerA)) {
-        selectedPlayerA = sortedAlphabetical[0].name;
-      }
-      if (!selectedPlayerB || !liveData.players.some(p => p.name === selectedPlayerB)) {
-        selectedPlayerB = (sortedAlphabetical[1] || sortedAlphabetical[0]).name;
+      // Default Players 1-4 to the first 4 players if not yet chosen
+      for (let i = 0; i < 4; i++) {
+        const currentVal = selectedComparePlayers[i];
+        if (i < 2) {
+          if (!currentVal || !liveData.players.some(p => p.name === currentVal)) {
+            selectedComparePlayers[i] = (sortedAlphabetical[i] || sortedAlphabetical[0]).name;
+          }
+        } else if (currentVal && !liveData.players.some(p => p.name === currentVal)) {
+          selectedComparePlayers[i] = "";
+        } else if (currentVal === "" && selectedComparePlayers[0] === sortedAlphabetical[0].name && i === 2 && sortedAlphabetical[2]) {
+          selectedComparePlayers[2] = sortedAlphabetical[2].name;
+        } else if (currentVal === "" && selectedComparePlayers[0] === sortedAlphabetical[0].name && i === 3 && sortedAlphabetical[3]) {
+          selectedComparePlayers[3] = sortedAlphabetical[3].name;
+        }
       }
 
-      const optionsHtml = sortedAlphabetical.map(p =>
+      const playerOptions = sortedAlphabetical.map(p =>
         `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)} (#${p.rank} • ${p.totalPts} pts)</option>`
       ).join("");
 
-      selA.innerHTML = optionsHtml;
-      selB.innerHTML = optionsHtml;
-      selA.value = selectedPlayerA;
-      selB.value = selectedPlayerB;
+      selects.forEach((sel, idx) => {
+        if (idx >= 2) {
+          sel.innerHTML = `<option value="">— None —</option>` + playerOptions;
+        } else {
+          sel.innerHTML = playerOptions;
+        }
+        sel.value = selectedComparePlayers[idx] || "";
+      });
     }
 
-    function swapComparedPlayers() {
-      const selA = document.getElementById("compare-player-a");
-      const selB = document.getElementById("compare-player-b");
-      const temp = selA.value;
-      selA.value = selB.value;
-      selB.value = temp;
+    function rotateComparedPlayers() {
+      const active = selectedComparePlayers.filter(Boolean);
+      if (active.length < 2) return;
+      const first = active.shift();
+      active.push(first);
+      for (let i = 0; i < 4; i++) {
+        selectedComparePlayers[i] = active[i] || "";
+        const sel = document.getElementById(`compare-player-${i + 1}`);
+        if (sel) sel.value = selectedComparePlayers[i];
+      }
       renderComparison();
     }
 
@@ -479,63 +515,69 @@
     }
 
     function renderComparison() {
-      const selA = document.getElementById("compare-player-a");
-      const selB = document.getElementById("compare-player-b");
-      if (!selA || !selB || liveData.players.length === 0) return;
+      if (liveData.players.length === 0) return;
 
-      selectedPlayerA = selA.value;
-      selectedPlayerB = selB.value;
+      const slotColors = [
+        { accent: "text-amber-400", badge: "bg-amber-500/20 text-amber-300 border-amber-500/40", label: "P1" },
+        { accent: "text-sky-400", badge: "bg-sky-500/20 text-sky-300 border-sky-500/40", label: "P2" },
+        { accent: "text-violet-400", badge: "bg-violet-500/20 text-violet-300 border-violet-500/40", label: "P3" },
+        { accent: "text-emerald-400", badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40", label: "P4" }
+      ];
 
-      const playerA = liveData.players.find(p => p.name === selectedPlayerA);
-      const playerB = liveData.players.find(p => p.name === selectedPlayerB);
-      if (!playerA || !playerB) return;
+      const activeSlots = [];
+      for (let i = 0; i < 4; i++) {
+        const sel = document.getElementById(`compare-player-${i + 1}`);
+        if (!sel) continue;
+        selectedComparePlayers[i] = sel.value;
+        const playerObj = liveData.players.find(p => p.name === sel.value);
+        if (playerObj) {
+          activeSlots.push({ player: playerObj, style: slotColors[i], slotNum: i + 1 });
+        }
+      }
 
-      let sameWinnerCount = 0;
-      let diffWinnerCount = 0;
-      let swingPtsRemaining = 0;
+      if (activeSlots.length === 0) return;
+
+      let unanimousCount = 0;
+      let splitCount = 0;
 
       liveData.games.forEach((g, idx) => {
-        const pickA = playerA.picks[idx] || { team: "", pts: 0 };
-        const pickB = playerB.picks[idx] || { team: "", pts: 0 };
-        const sameTeam = pickA.team.toLowerCase() === pickB.team.toLowerCase();
-        if (sameTeam) sameWinnerCount++;
-        else {
-          diffWinnerCount++;
-          if (!g.winner) swingPtsRemaining += (pickA.pts + pickB.pts);
-        }
+        const teamsPicked = new Set(
+          activeSlots.map(s => ((s.player.picks[idx] && s.player.picks[idx].team) || "").toLowerCase())
+        );
+        if (teamsPicked.size <= 1) unanimousCount++;
+        else splitCount++;
       });
 
-      const pointGap = playerA.totalPts - playerB.totalPts;
-      const gapLabel = pointGap === 0
-        ? "Tied in Points"
-        : pointGap > 0
-          ? `${playerA.name} leads by +${pointGap} pts`
-          : `${playerB.name} leads by +${Math.abs(pointGap)} pts`;
+      const gridColsClass =
+        activeSlots.length === 1 ? "grid-cols-1" :
+        activeSlots.length === 2 ? "grid-cols-2" :
+        activeSlots.length === 3 ? "grid-cols-3" :
+        "grid-cols-2 sm:grid-cols-4";
 
       document.getElementById("compare-summary-card").innerHTML = `
         <div class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-xs space-y-2.5">
-          <div class="flex items-center justify-between gap-2 text-center">
-            <div class="flex-1 min-w-0">
-              <div class="text-xs sm:text-sm font-extrabold text-amber-400 truncate">${escapeHtml(playerA.name)}</div>
-              <div class="text-lg sm:text-xl font-black mt-0.5">${playerA.totalPts} <span class="text-xs font-normal text-slate-400">pts</span></div>
-              <div class="text-[10px] text-slate-400">Rank #${playerA.rank} • ${playerA.remPts} left</div>
-            </div>
-
-            <div class="px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-700 text-[11px] font-extrabold text-slate-200 shrink-0">
-              VS
-            </div>
-
-            <div class="flex-1 min-w-0">
-              <div class="text-xs sm:text-sm font-extrabold text-sky-400 truncate">${escapeHtml(playerB.name)}</div>
-              <div class="text-lg sm:text-xl font-black mt-0.5">${playerB.totalPts} <span class="text-xs font-normal text-slate-400">pts</span></div>
-              <div class="text-[10px] text-slate-400">Rank #${playerB.rank} • ${playerB.remPts} left</div>
-            </div>
+          <div class="grid ${gridColsClass} gap-2 text-center">
+            ${activeSlots.map(s => `
+              <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-2 min-w-0">
+                <div class="text-[11px] sm:text-xs font-extrabold ${s.style.accent} truncate">
+                  ${escapeHtml(s.player.name)}
+                </div>
+                <div class="text-base sm:text-lg font-black mt-0.5 leading-tight">
+                  ${s.player.totalPts} <span class="text-[10px] font-normal text-slate-400">pts</span>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-0.5">
+                  #${s.player.rank} • ${s.player.remPts} left
+                </div>
+              </div>
+            `).join("")}
           </div>
 
           <div class="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span class="font-bold text-emerald-400">${escapeHtml(gapLabel)}</span>
+            <span class="font-bold text-slate-300">
+              Comparing <strong>${activeSlots.length}</strong> Players
+            </span>
             <span class="text-slate-300">
-              Same Pick: <strong>${sameWinnerCount}</strong> • Different: <strong class="text-amber-300">${diffWinnerCount}</strong>
+              All Agree: <strong class="text-emerald-400">${unanimousCount}</strong> • Split Picks: <strong class="text-amber-300">${splitCount}</strong>
             </span>
           </div>
         </div>
@@ -545,32 +587,19 @@
       let rowsHtml = "";
 
       liveData.games.forEach((g, idx) => {
-        const pickA = playerA.picks[idx] || { team: "—", pts: 0 };
-        const pickB = playerB.picks[idx] || { team: "—", pts: 0 };
-        const isSameWinner = pickA.team.toLowerCase() === pickB.team.toLowerCase();
+        const slotPicks = activeSlots.map(s => ({
+          ...s,
+          pick: s.player.picks[idx] || { team: "—", pts: 0 }
+        }));
 
-        if (compareFilter === "diff" && isSameWinner) return;
+        const uniqueTeams = new Set(slotPicks.map(sp => sp.pick.team.toLowerCase()));
+        const isAllSame = uniqueTeams.size <= 1;
+
+        if (compareFilter === "diff" && isAllSame) return;
         if (compareFilter === "remaining" && g.winner) return;
 
-        const aWon = g.winner && pickA.team.toLowerCase() === g.winner.toLowerCase();
-        const aLost = g.winner && !aWon;
-        const bWon = g.winner && pickB.team.toLowerCase() === g.winner.toLowerCase();
-        const bLost = g.winner && !bWon;
-
-        const aBoxClass = aWon
-          ? "bg-emerald-100 border-emerald-400 text-emerald-950"
-          : aLost
-            ? "bg-rose-50 border-rose-200 text-rose-800 line-through opacity-80"
-            : "bg-slate-50 border-slate-200 text-slate-900";
-
-        const bBoxClass = bWon
-          ? "bg-emerald-100 border-emerald-400 text-emerald-950"
-          : bLost
-            ? "bg-rose-50 border-rose-200 text-rose-800 line-through opacity-80"
-            : "bg-slate-50 border-slate-200 text-slate-900";
-
         rowsHtml += `
-          <div class="bg-white rounded-2xl border ${!isSameWinner ? 'border-amber-300/90' : 'border-slate-200/90'} p-3 shadow-2xs space-y-2">
+          <div class="bg-white rounded-2xl border ${!isAllSame ? 'border-amber-300/90' : 'border-slate-200/90'} p-3 shadow-2xs space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
@@ -583,22 +612,35 @@
                 ${
                   g.winner
                     ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">Final: ${escapeHtml(g.winner)}</span>`
-                    : (!isSameWinner
+                    : (!isAllSame
                         ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">Split Pick</span>`
-                        : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Same Pick</span>`)
+                        : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">All Agree</span>`)
                 }
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 text-xs">
-              <div class="p-2 rounded-xl border ${aBoxClass} flex items-center justify-between gap-1">
-                <span class="font-bold truncate">${escapeHtml(pickA.team)}</span>
-                <span class="font-black shrink-0 px-1.5 py-0.5 rounded bg-white/80 text-[11px]">${pickA.pts}</span>
-              </div>
-              <div class="p-2 rounded-xl border ${bBoxClass} flex items-center justify-between gap-1">
-                <span class="font-bold truncate">${escapeHtml(pickB.team)}</span>
-                <span class="font-black shrink-0 px-1.5 py-0.5 rounded bg-white/80 text-[11px]">${pickB.pts}</span>
-              </div>
+            <div class="grid ${gridColsClass} gap-2 text-xs">
+              ${slotPicks.map(sp => {
+                const won = g.winner && sp.pick.team.toLowerCase() === g.winner.toLowerCase();
+                const lost = g.winner && !won;
+                const boxClass = won
+                  ? "bg-emerald-100 border-emerald-400 text-emerald-950"
+                  : lost
+                    ? "bg-rose-50 border-rose-200 text-rose-800 line-through opacity-80"
+                    : "bg-slate-50 border-slate-200 text-slate-900";
+
+                return `
+                  <div class="p-2 rounded-xl border ${boxClass} space-y-1">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 truncate">
+                      ${escapeHtml(sp.player.name)}
+                    </div>
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="font-bold truncate">${escapeHtml(sp.pick.team)}</span>
+                      <span class="font-black shrink-0 px-1.5 py-0.5 rounded bg-white/85 text-[11px]">${sp.pick.pts}</span>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
             </div>
           </div>
         `;
@@ -607,7 +649,7 @@
       if (!rowsHtml) {
         rowsHtml = `
           <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
-            No games match the selected filter between ${escapeHtml(playerA.name)} and ${escapeHtml(playerB.name)}.
+            No games match the selected filter for these players.
           </div>
         `;
       }
