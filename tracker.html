@@ -650,18 +650,30 @@
         const barsHtml = teams.map(t => {
           const pct = Math.round((t.count / totalPickers) * 100);
           const isWinner = g.winner && t.team.toLowerCase() === g.winner.toLowerCase();
+          const isLoser = g.winner && !isWinner;
+          const labelColor = isWinner
+            ? 'text-emerald-700'
+            : isLoser
+              ? 'text-rose-700'
+              : 'text-slate-800';
+          const barColor = isWinner
+            ? 'bg-emerald-500'
+            : isLoser
+              ? 'bg-rose-500'
+              : 'bg-slate-800';
+
           return `
             <div class="space-y-1">
               <div class="flex items-center justify-between text-xs">
-                <span class="font-extrabold ${isWinner ? 'text-emerald-700' : 'text-slate-800'}">
-                  ${isWinner ? '✅ ' : ''}${escapeHtml(t.team)}
+                <span class="font-extrabold ${labelColor}">
+                  ${isWinner ? '✅ ' : isLoser ? '❌ ' : ''}${escapeHtml(t.team)}
                 </span>
-                <span class="text-[11px] font-bold text-slate-600">
+                <span class="text-[11px] font-bold ${isLoser ? 'text-rose-700/90' : 'text-slate-600'}">
                   ${t.count} picks (${pct}%) • <strong>${t.pts}</strong> total pts
                 </span>
               </div>
               <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div class="h-full rounded-full ${isWinner ? 'bg-emerald-500' : 'bg-slate-800'}" style="width: ${pct}%"></div>
+                <div class="h-full rounded-full ${barColor}" style="width: ${pct}%"></div>
               </div>
             </div>
           `;
