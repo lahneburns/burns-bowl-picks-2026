@@ -458,19 +458,11 @@
         a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
       );
 
-      // Default Players 1-4 to the first 4 players if not yet chosen
+      // Keep any currently valid selection, otherwise leave blank ("— Select Player X —")
       for (let i = 0; i < 4; i++) {
         const currentVal = selectedComparePlayers[i];
-        if (i < 2) {
-          if (!currentVal || !liveData.players.some(p => p.name === currentVal)) {
-            selectedComparePlayers[i] = (sortedAlphabetical[i] || sortedAlphabetical[0]).name;
-          }
-        } else if (currentVal && !liveData.players.some(p => p.name === currentVal)) {
+        if (currentVal && !liveData.players.some(p => p.name === currentVal)) {
           selectedComparePlayers[i] = "";
-        } else if (currentVal === "" && selectedComparePlayers[0] === sortedAlphabetical[0].name && i === 2 && sortedAlphabetical[2]) {
-          selectedComparePlayers[2] = sortedAlphabetical[2].name;
-        } else if (currentVal === "" && selectedComparePlayers[0] === sortedAlphabetical[0].name && i === 3 && sortedAlphabetical[3]) {
-          selectedComparePlayers[3] = sortedAlphabetical[3].name;
         }
       }
 
@@ -479,11 +471,7 @@
       ).join("");
 
       selects.forEach((sel, idx) => {
-        if (idx >= 2) {
-          sel.innerHTML = `<option value="">— None —</option>` + playerOptions;
-        } else {
-          sel.innerHTML = playerOptions;
-        }
+        sel.innerHTML = `<option value="">— Select Player ${idx + 1} —</option>` + playerOptions;
         sel.value = selectedComparePlayers[idx] || "";
       });
     }
@@ -535,7 +523,17 @@
         }
       }
 
-      if (activeSlots.length === 0) return;
+      if (activeSlots.length === 0) {
+        document.getElementById("compare-summary-card").innerHTML = "";
+        document.getElementById("compare-games-container").innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-1.5">
+            <div class="text-2xl">⚔️</div>
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900">Choose Players 1, 2, 3, or 4 Above</div>
+            <p class="text-[11px] text-slate-500">Select up to 4 players from the dropdowns above (or tap any player on the Standings tab) to compare their picks side-by-side.</p>
+          </div>
+        `;
+        return;
+      }
 
       let unanimousCount = 0;
       let splitCount = 0;
