@@ -733,8 +733,12 @@
       const savedVals = loadComparedPlayersFromStorage();
       const prevVals = sels.map((el, idx) => el.value || savedVals[idx] || "");
 
-      const baseOptions = liveData.players
-        .map(p => `<option value="${escapeAttr(p.name)}">#${p.rank} ${escapeHtml(p.name)} (${p.totalPts} pts)</option>`)
+      const alphabeticalPlayers = [...liveData.players].sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+      );
+
+      const baseOptions = alphabeticalPlayers
+        .map(p => `<option value="${escapeAttr(p.name)}">${escapeHtml(p.name)} (#${p.rank} • ${p.totalPts} pts)</option>`)
         .join("");
 
       sels.forEach((el, idx) => {
