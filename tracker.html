@@ -137,7 +137,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label for="compare-player-1" class="block text-[11px] font-extrabold uppercase tracking-wider text-amber-700">
+              <label for="compare-player-1" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700">
                 Player 1
               </label>
               <button
@@ -152,13 +152,13 @@
             <select
               id="compare-player-1"
               onchange="renderComparison()"
-              class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-600"
             ></select>
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label for="compare-player-2" class="block text-[11px] font-extrabold uppercase tracking-wider text-sky-700">
-                Player 2
+              <label for="compare-player-2" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700">
+                Player 2 (Optional)
               </label>
               <button
                 type="button"
@@ -172,12 +172,12 @@
             <select
               id="compare-player-2"
               onchange="renderComparison()"
-              class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-600"
             ></select>
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label for="compare-player-3" class="block text-[11px] font-extrabold uppercase tracking-wider text-violet-700">
+              <label for="compare-player-3" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700">
                 Player 3 (Optional)
               </label>
               <button
@@ -192,7 +192,7 @@
             <select
               id="compare-player-3"
               onchange="renderComparison()"
-              class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500"
+              class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-600"
             ></select>
           </div>
           <div>
@@ -819,34 +819,37 @@
       const summaryEl = document.getElementById("compare-summary-card");
       const listEl = document.getElementById("compare-games-container");
 
-      if (selectedPlayers.length < 2) {
+      if (selectedPlayers.length === 0) {
         summaryEl.innerHTML = "";
         listEl.innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
-            Select at least two players above to compare their picks side by side.
+            Select 1 player to view their full pick card, or 2–4 players to compare picks side by side.
           </div>
         `;
         return;
       }
 
-      const playerThemes = [
-        { labelText: "text-amber-700", cardBg: "bg-amber-50/70 border-amber-300", badgeBg: "bg-amber-100 text-amber-900" },
-        { labelText: "text-sky-700", cardBg: "bg-sky-50/70 border-sky-300", badgeBg: "bg-sky-100 text-sky-900" },
-        { labelText: "text-violet-700", cardBg: "bg-violet-50/70 border-violet-300", badgeBg: "bg-violet-100 text-violet-900" },
-        { labelText: "text-slate-700", cardBg: "bg-slate-100 border-slate-400", badgeBg: "bg-slate-200 text-slate-900" }
-      ];
+      const neutralSlateTheme = {
+        labelText: "text-slate-700",
+        cardBg: "bg-slate-100 border-slate-300 text-slate-900",
+        badgeBg: "bg-slate-200 text-slate-900"
+      };
 
       let splitCount = 0;
       let unanimousCount = 0;
-      liveData.games.forEach((_, idx) => {
-        const uniqueTeams = new Set(
-          selectedPlayers.map(p => (p.picks[idx]?.team || "").toLowerCase())
-        );
-        if (uniqueTeams.size > 1) splitCount++;
-        else unanimousCount++;
-      });
+      if (selectedPlayers.length >= 2) {
+        liveData.games.forEach((_, idx) => {
+          const uniqueTeams = new Set(
+            selectedPlayers.map(p => (p.picks[idx]?.team || "").toLowerCase())
+          );
+          if (uniqueTeams.size > 1) splitCount++;
+          else unanimousCount++;
+        });
+      }
 
-      const summaryGridCols = selectedPlayers.length === 2
+      const summaryGridCols = selectedPlayers.length === 1
+        ? "grid-cols-1"
+        : selectedPlayers.length === 2
         ? "grid-cols-2"
         : selectedPlayers.length === 3
         ? "grid-cols-1 sm:grid-cols-3"
@@ -855,34 +858,35 @@
       summaryEl.innerHTML = `
         <div class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-md space-y-3">
           <div class="grid ${summaryGridCols} gap-2">
-            ${selectedPlayers.map((p, idx) => {
-              const theme = playerThemes[idx];
-              return `
-                <div class="rounded-xl bg-slate-800/90 border border-slate-700 p-2.5 space-y-1">
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md ${theme.badgeBg}">
-                      P${idx + 1} • #${p.rank}
-                    </span>
-                    <span class="text-base font-black text-white">${p.totalPts} <span class="text-[10px] font-semibold text-slate-400">pts</span></span>
-                  </div>
-                  <div class="text-xs sm:text-sm font-extrabold truncate">${escapeHtml(p.name)}</div>
-                  <div class="flex items-center justify-between text-[11px] text-slate-300 pt-0.5 border-t border-slate-700/80">
-                    <span>Lost: <strong class="text-rose-400">${p.lostPts}</strong></span>
-                    <span>Rem: <strong class="text-amber-300">${p.remPts}</strong></span>
-                  </div>
+            ${selectedPlayers.map((p, idx) => `
+              <div class="rounded-xl bg-slate-800/90 border border-slate-700 p-2.5 space-y-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md ${neutralSlateTheme.badgeBg}">
+                    P${idx + 1} • #${p.rank}
+                  </span>
+                  <span class="text-base font-black text-white">${p.totalPts} <span class="text-[10px] font-semibold text-slate-400">pts</span></span>
                 </div>
-              `;
-            }).join("")}
+                <div class="text-xs sm:text-sm font-extrabold truncate">${escapeHtml(p.name)}</div>
+                <div class="flex items-center justify-between text-[11px] text-slate-300 pt-0.5 border-t border-slate-700/80">
+                  <span>Lost: <strong class="text-rose-400">${p.lostPts}</strong></span>
+                  <span>Rem: <strong class="text-amber-300">${p.remPts}</strong></span>
+                </div>
+              </div>
+            `).join("")}
           </div>
 
-          <div class="flex items-center justify-between text-[11px] font-bold text-slate-300 border-t border-slate-800 pt-2">
-            <span>🤝 All Agreed: <strong class="text-white">${unanimousCount}</strong> games</span>
-            <span>⚔️ Split Picks: <strong class="text-amber-400">${splitCount}</strong> games</span>
-          </div>
+          ${selectedPlayers.length >= 2 ? `
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-300 border-t border-slate-800 pt-2">
+              <span>🤝 All Agreed: <strong class="text-white">${unanimousCount}</strong> games</span>
+              <span>⚔️ Split Picks: <strong class="text-amber-400">${splitCount}</strong> games</span>
+            </div>
+          ` : ""}
         </div>
       `;
 
-      const gameGridCols = selectedPlayers.length === 2
+      const gameGridCols = selectedPlayers.length === 1
+        ? "grid-cols-1"
+        : selectedPlayers.length === 2
         ? "grid-cols-2"
         : selectedPlayers.length === 3
         ? "grid-cols-1 sm:grid-cols-3"
@@ -892,7 +896,8 @@
       liveData.games.forEach((g, idx) => {
         const picks = selectedPlayers.map(p => p.picks[idx] || { team: "", pts: 0 });
         const uniqueTeams = new Set(picks.map(pk => pk.team.toLowerCase()));
-        const isSplit = uniqueTeams.size > 1;
+        const isSplit = selectedPlayers.length >= 2 && uniqueTeams.size > 1;
+        const isSame = selectedPlayers.length >= 2 && uniqueTeams.size === 1;
         const isFinal = g.winner !== "";
 
         if (compareFilter === "diff" && !isSplit) return;
@@ -907,9 +912,10 @@
               </div>
               <div class="shrink-0 flex items-center gap-1.5">
                 ${isSplit ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px]">⚔️ Split</span>` : ""}
+                ${isSame ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-extrabold text-[10px]">🤝 Same</span>` : ""}
                 ${isFinal
                   ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-[10px]">Winner: ${escapeHtml(g.winner)}</span>`
-                  : `<span class="text-slate-400 font-semibold">Pending</span>`
+                  : `<span class="text-slate-400 font-semibold">Winner: Pending</span>`
                 }
               </div>
             </div>
@@ -917,17 +923,16 @@
             <div class="grid ${gameGridCols} gap-2">
               ${selectedPlayers.map((p, pIdx) => {
                 const pk = picks[pIdx];
-                const theme = playerThemes[pIdx];
-                const cellStyle = getMultiPickCellStyle(pk.team, g.winner, theme.cardBg);
+                const cellStyle = getMultiPickCellStyle(pk.team, g.winner, neutralSlateTheme.cardBg);
                 return `
                   <div class="rounded-xl border p-2 ${cellStyle}">
-                    <div class="flex items-center justify-between gap-1 text-[10px] font-extrabold ${theme.labelText} mb-0.5">
+                    <div class="flex items-center justify-between gap-1 text-[10px] font-extrabold opacity-80 mb-0.5">
                       <span class="truncate">${escapeHtml(p.name)}</span>
                       <span class="shrink-0 opacity-75">P${pIdx + 1}</span>
                     </div>
                     <div class="flex items-center justify-between gap-1">
                       <span class="text-xs font-extrabold truncate">${escapeHtml(pk.team || "—")}</span>
-                      <span class="text-xs font-black px-1.5 py-0.5 rounded-md bg-white/80 shrink-0">${pk.pts}</span>
+                      <span class="text-xs font-black px-1.5 py-0.5 rounded-md bg-white/85 text-slate-900 shrink-0">${pk.pts}</span>
                     </div>
                   </div>
                 `;
