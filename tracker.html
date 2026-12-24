@@ -1172,6 +1172,32 @@
     // =========================================================
     // HELPERS & AUTO-REFRESH EVERY 60 SECONDS
     // =========================================================
+    function switchView(viewName) {
+      currentView = viewName;
+      ["leaderboard", "compare", "games"].forEach(v => {
+        const section = document.getElementById(`view-${v}`);
+        const navBtn = document.getElementById(`nav-${v}`);
+        if (section) {
+          section.classList.toggle("hidden", v !== viewName);
+        }
+        if (navBtn) {
+          navBtn.className = v === viewName
+            ? "py-1.5 px-2 rounded-lg text-xs font-extrabold transition-all bg-amber-500 text-slate-950 shadow-sm"
+            : "py-1.5 px-2 rounded-lg text-xs font-extrabold transition-all text-slate-300 hover:text-white";
+        }
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openPlayerComparison(playerName) {
+      const p1 = document.getElementById("compare-player-1");
+      if (p1) {
+        p1.value = playerName;
+        renderComparison();
+      }
+      switchView("compare");
+    }
+
     function escapeHtml(str) {
       return String(str || "")
         .replace(/&/g, "&amp;")
