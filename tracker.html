@@ -103,6 +103,9 @@
     <!-- VIEW 1: LIVE COMPETITION LEADERBOARD                    -->
     <!-- ========================================================= -->
     <section id="view-leaderboard" class="space-y-3">
+      <!-- Today's Scheduled Games Banner -->
+      <div id="todays-games-banner" class="hidden"></div>
+
       <!-- Quick Search & Payout Legend -->
       <div class="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-xs space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -504,7 +507,30 @@
       });
 
       const completedGames = games.filter(g => g.winner !== "");
-      const lastCompleted = completedGames.length > 0 ? completedGames[completedGames.length - 1].bowl : "Kickoff Pending";
+      const getGameSortKey = (g) => {
+        const cfpDatesByBowl = {
+          "cfp 1st round g1": "dec 19",
+          "cfp 1st round g2": "dec 18",
+          "cfp 1st round g3": "dec 19",
+          "cfp 1st round g4": "dec 19",
+          "cfp quarterfinal 4": "dec 30",
+          "cfp quarterfinal 1": "jan 1",
+          "cfp quarterfinal 2": "jan 1",
+          "cfp quarterfinal 3": "jan 1",
+          "cfp semifinal 1": "jan 14",
+          "cfp semifinal 2": "jan 15",
+          "cfp national championship": "jan 25"
+        };
+        const bowlKey = String(g.bowl || "").trim().toLowerCase();
+        const rawDate = (g.isCFP ? (cfpDatesByBowl[bowlKey] || "") : String(g.date || "")).trim().toLowerCase();
+        const m = rawDate.match(/^(dec|jan)\s+(\d+)$/);
+        if (!m) return 0;
+        const monthVal = m[1] === "dec" ? 12 : 13;
+        return monthVal * 100 + Number(m[2]);
+      };
+      const lastCompleted = completedGames.length > 0
+        ? completedGames.reduce((latest, cur) => getGameSortKey(cur) >= getGameSortKey(latest) ? cur : latest).bowl
+        : "Kickoff Pending";
 
       return {
         updatedThrough: lastCompleted,
@@ -602,48 +628,90 @@
     }
 
     // =========================================================
-    // NAVIGATION TABS
-    // =========================================================
-    function switchView(viewName) {
-      currentView = viewName;
-      ["leaderboard", "compare", "games"].forEach(v => {
-        document.getElementById(`view-${v}`).classList.toggle("hidden", v !== viewName);
-        const btn = document.getElementById(`nav-${v}`);
-        if (v === viewName) {
-          btn.className = "py-1.5 px-2 rounded-lg text-xs font-extrabold transition-all bg-amber-500 text-slate-950 shadow-sm";
-        } else {
-          btn.className = "py-1.5 px-2 rounded-lg text-xs font-extrabold transition-all text-slate-300 hover:text-white";
-        }
-      });
-    }
-
-    function openPlayerComparison(playerName) {
-      const sels = [
-        document.getElementById("compare-player-1"),
-        document.getElementById("compare-player-2"),
-        document.getElementById("compare-player-3"),
-        document.getElementById("compare-player-4")
-      ];
-
-      // If the player isn't already in one of the 4 slots, place them in the first empty slot (or Slot 2 if all 4 are filled)
-      if (!sels.some(el => el.value === playerName)) {
-        const emptySlot = sels.find(el => !el.value);
-        if (emptySlot) {
-          emptySlot.value = playerName;
-        } else {
-          sels[1].value = playerName;
-        }
-      }
-
-      switchView("compare");
-      renderComparison();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    // =========================================================
     // VIEW 1: LEADERBOARD
     // =========================================================
+    function renderTodaysGamesBanner() {
+      const bannerEl = document.getElementById("todays-games-banner");
+      if (!bannerEl || !liveData.games || liveData.games.length === 0) {
+        if (bannerEl) bannerEl.classList.add("hidden");
+        return;
+      }
+
+      // Format today's date as "Dec 18" / "Jan 2" to match sheet dates
+      const now = new Date();
+      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const todayLabel = `${monthNames[now.getMonth()]} ${now.getDate()}`.toLowerCase();
+
+      // Exact dates for the 11 CFP games (Rows 39-49)
+      const cfpDatesByBowl = {
+        "cfp 1st round g1": "dec 19",
+        "cfp 1st round g2": "dec 18",
+        "cfp 1st round g3": "dec 19",
+        "cfp 1st round g4": "dec 19",
+        "cfp quarterfinal 4": "dec 30",
+        "cfp quarterfinal 1": "jan 1",
+        "cfp quarterfinal 2": "jan 1",
+        "cfp quarterfinal 3": "jan 1",
+        "cfp semifinal 1": "jan 14",
+        "cfp semifinal 2": "jan 15",
+        "cfp national championship": "jan 25"
+      };
+
+      const todaysGames = liveData.games.filter(g => {
+        const bowlKey = String(g.bowl || "").trim().toLowerCase();
+        const gameDate = g.isCFP ? (cfpDatesByBowl[bowlKey] || "") : String(g.date || "").trim().toLowerCase();
+        return gameDate === todayLabel;
+      });
+
+      const displayDate = `${monthNames[now.getMonth()]} ${now.getDate()}`;
+
+      if (todaysGames.length === 0) {
+        bannerEl.className = "bg-slate-900 text-white rounded-2xl border border-slate-800 px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2";
+        bannerEl.innerHTML = `
+          <div class="flex items-center gap-1.5 text-xs font-extrabold text-amber-400">
+            <span>📅</span>
+            <span>Today's Games • ${escapeHtml(displayDate)}</span>
+          </div>
+          <span class="text-[11px] font-bold text-slate-300 bg-slate-800 border border-slate-700 px-2.5 py-0.5 rounded-full">
+            No games scheduled today
+          </span>
+        `;
+        return;
+      }
+
+      bannerEl.className = "bg-slate-900 text-white rounded-2xl border border-slate-800 p-3 shadow-sm space-y-2";
+      bannerEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-xs font-extrabold text-amber-400">
+            <span>📅</span>
+            <span>Today's Games • ${escapeHtml(displayDate)}</span>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+            ${todaysGames.length} ${todaysGames.length === 1 ? "Game" : "Games"}
+          </span>
+        </div>
+        <div class="grid grid-cols-1 ${todaysGames.length > 1 ? "sm:grid-cols-2" : ""} gap-2">
+          ${todaysGames.map(g => {
+            const isFinal = g.winner !== "";
+            return `
+              <div class="rounded-xl bg-slate-800/90 border border-slate-700/80 px-2.5 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-extrabold text-white truncate">${escapeHtml(g.bowl.replace(/^#\d+\s*/, ""))}</div>
+                  <div class="text-[10px] font-medium text-slate-300 truncate">${escapeHtml(g.matchup)}</div>
+                </div>
+                ${isFinal
+                  ? `<span class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">🏆 ${escapeHtml(g.winner)}${g.score ? ` • ${escapeHtml(g.score)}` : ""}</span>`
+                  : `<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">Today</span>`
+                }
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
     function renderLeaderboard() {
+      renderTodaysGamesBanner();
       const container = document.getElementById("leaderboard-container");
       const query = (document.getElementById("leaderboard-search").value || "").trim().toLowerCase();
 
